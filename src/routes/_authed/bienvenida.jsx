@@ -8,6 +8,8 @@ import StepFinish from "@/components/welcome/StepFinish";
 import { guardarPasos, leerProgreso, marcarHecho, pasoInicial } from "@/lib/onboarding";
 import { analyzeVideo } from "@/lib/videoAnalysis";
 import { montarVideo } from "@/lib/trimVideo";
+import SiteFooter from "@/components/SiteFooter";
+import { medir } from "@/lib/analytics";
 
 export const Route = createFileRoute("/_authed/bienvenida")({
   head: () => ({
@@ -88,6 +90,7 @@ function Bienvenida() {
   const terminar = async () => {
     await resolver("descargar");
     setHecho(true);
+    medir("primer_montaje_terminado");
     await marcarHecho().catch(() => {});
   };
 
@@ -229,6 +232,8 @@ function Bienvenida() {
             />
           )}
         </div>
+
+        <SiteFooter />
       </div>
     </main>
   );

@@ -6,16 +6,17 @@ import Wordmark from "@/components/landing/Wordmark";
 import ProgressBar from "@/components/onboarding/ProgressBar";
 import QuestionStep from "@/components/onboarding/QuestionStep";
 import RecapScreen from "@/components/onboarding/RecapScreen";
+import SiteFooter from "@/components/SiteFooter";
+import { metaFor } from "@/lib/site";
+import { medir } from "@/lib/analytics";
 
 export const Route = createFileRoute("/empezar")({
   head: () => ({
-    meta: [
-      { title: "Tres preguntas — Cutly" },
-      {
-        name: "description",
-        content: "Tres preguntas para saber cuánto te cuesta montar tus vídeos cada mes.",
-      },
-    ],
+    meta: metaFor({
+      title: "Tres preguntas — Cutly",
+      description: "Tres preguntas para saber cuánto te cuesta montar tus vídeos cada mes.",
+      path: "/empezar",
+    }),
   }),
   component: Empezar,
 });
@@ -50,6 +51,7 @@ function Empezar() {
     if (step < total) return;
     const recap = computeRecap(answers);
     saveRecap({ hoursToday: recap.hoursToday, hoursBack: recap.hoursBack, euros: recap.euros });
+    medir("quiz_completado");
   }, [step]);
 
   return (
@@ -80,6 +82,8 @@ function Empezar() {
             />
           )}
         </div>
+
+        <SiteFooter />
       </div>
     </main>
   );

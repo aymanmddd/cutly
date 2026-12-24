@@ -3,23 +3,17 @@ import { ArrowRight } from "lucide-react";
 import Wordmark from "@/components/landing/Wordmark";
 import Benefits from "@/components/landing/Benefits";
 import TrimPreview from "@/components/landing/TrimPreview";
+import SiteFooter from "@/components/SiteFooter";
+import { metaFor } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    meta: [
-      { title: "Cutly — Tu vídeo en bruto, listo para publicar" },
-      {
-        name: "description",
-        content:
-          "Sube tu vídeo en bruto y recíbelo cortado, subtitulado y con música. Sin editar nada.",
-      },
-      { property: "og:title", content: "Cutly — Tu vídeo en bruto, listo para publicar" },
-      {
-        property: "og:description",
-        content: "Cortes, subtítulos y música automáticos. Publica cada semana sin perder la tarde.",
-      },
-      { property: "og:type", content: "website" },
-    ],
+    meta: metaFor({
+      title: "Cutly — Tu vídeo en bruto, listo para publicar",
+      description:
+        "Sube tu vídeo en bruto y recíbelo cortado, subtitulado y con música. Sin editar nada.",
+      path: "/",
+    }),
   }),
   component: Landing,
 });
@@ -73,6 +67,8 @@ function Landing() {
             <TrimPreview />
           </div>
         </div>
+
+        <SiteFooter />
       </div>
     </main>
   );

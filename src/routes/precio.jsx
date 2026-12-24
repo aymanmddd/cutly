@@ -8,16 +8,18 @@ import Faq from "@/components/paywall/Faq";
 import { PLANS, dailyPrice, readRecap, readTaste } from "@/lib/planStore";
 import { formatHours } from "@/lib/quiz";
 import { formatClock, formatSpan } from "@/lib/videoAnalysis";
+import SiteFooter from "@/components/SiteFooter";
+import { metaFor } from "@/lib/site";
+import { medir } from "@/lib/analytics";
 
 export const Route = createFileRoute("/precio")({
   head: () => ({
-    meta: [
-      { title: "Tu plan — Cutly" },
-      {
-        name: "description",
-        content: "Desbloquea el vídeo montado: cortes aplicados, subtítulos y música. 30 días de garantía.",
-      },
-    ],
+    meta: metaFor({
+      title: "Tu plan — Cutly",
+      description:
+        "Desbloquea el vídeo montado: cortes aplicados, subtítulos y música. 30 días de garantía.",
+      path: "/precio",
+    }),
   }),
   component: Precio,
 });
@@ -30,6 +32,7 @@ function Precio() {
   useEffect(() => {
     setRecap(readRecap());
     setTaste(readTaste());
+    medir("paywall_visto");
   }, []);
 
   const plan = PLANS.find((item) => item.id === planId);
@@ -124,6 +127,8 @@ function Precio() {
             <Faq hours={recap ? formatHours(recap.hoursToday) : null} />
           </div>
         </div>
+
+        <SiteFooter />
       </div>
     </main>
   );

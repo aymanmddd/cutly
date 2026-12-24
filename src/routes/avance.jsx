@@ -6,16 +6,18 @@ import TasteResult from "@/components/taste/TasteResult";
 import LockedBlock from "@/components/taste/LockedBlock";
 import { analyzeVideo, grabFrame } from "@/lib/videoAnalysis";
 import { saveTaste } from "@/lib/planStore";
+import SiteFooter from "@/components/SiteFooter";
+import { metaFor } from "@/lib/site";
+import { medir } from "@/lib/analytics";
 
 export const Route = createFileRoute("/avance")({
   head: () => ({
-    meta: [
-      { title: "Tu primer corte, gratis — Cutly" },
-      {
-        name: "description",
-        content: "Sube tu vídeo y te decimos cuántos segundos sobran de verdad. Gratis y sin cuenta.",
-      },
-    ],
+    meta: metaFor({
+      title: "Tu primer corte, gratis — Cutly",
+      description:
+        "Sube tu vídeo y te decimos cuántos segundos sobran de verdad. Gratis y sin cuenta.",
+      path: "/avance",
+    }),
   }),
   component: Avance,
 });
@@ -39,6 +41,7 @@ function Avance() {
       ]);
       setResult(analysis);
       setFrame(still);
+      medir("analisis_completado", { silencios: analysis.silences.length });
       saveTaste({
         silences: analysis.silences.length,
         silenceTotal: analysis.silenceTotal,
@@ -124,6 +127,8 @@ function Avance() {
 
           {status === "idle" && <LockedBlock />}
         </div>
+
+        <SiteFooter />
       </div>
     </main>
   );

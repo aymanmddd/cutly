@@ -25,6 +25,7 @@ function Source({ children, dark = false }) {
 
 export default function RecapScreen({ answers, onRestart }) {
   const recap = computeRecap(answers);
+  const unit = recap.noVideos ? "por vídeo" : "al mes";
 
   return (
     <div>
@@ -33,11 +34,17 @@ export default function RecapScreen({ answers, onRestart }) {
       </h1>
 
       <div className="mt-7 rounded-3xl border border-ink/12 bg-white/60 p-5">
-        <Label>{recap.neverEdited ? "Si lo montaras tú" : "Hoy, con tu ritmo"}</Label>
+        <Label>
+          {recap.noVideos
+            ? "Tu primer vídeo"
+            : recap.neverEdited
+              ? "Si lo montaras tú"
+              : "Hoy, con tu ritmo"}
+        </Label>
         <p className="mt-2 flex items-baseline gap-1.5">
           <span className="font-display text-[3rem] leading-none">{formatHours(recap.hoursToday)}</span>
           <span className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
-            al mes
+            {unit}
           </span>
         </p>
         {recap.euros > 0 && (
@@ -58,7 +65,7 @@ export default function RecapScreen({ answers, onRestart }) {
             {formatHours(recap.hoursBack)}
           </span>
           <span className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-paper/50">
-            al mes
+            {unit}
           </span>
         </p>
         {recap.euros > 0 && (
@@ -74,14 +81,25 @@ export default function RecapScreen({ answers, onRestart }) {
       </div>
 
       <p className="mt-8 font-display text-[1.4rem] leading-[1.25]">
-        {recap.videosMonth} vídeos al mes. {recap.neverEdited ? "Sin montar, son " : ""}
-        {formatHours(recap.hoursToday)}
-        {recap.neverEdited ? " de trabajo si empiezas de cero." : " de montaje."}{" "}
-        <span className="italic text-flame">
-          {recap.isBeginner
-            ? "Aún grabas poco: el freno no es la cámara, es lo que viene después."
-            : "Eso es lo que hoy se interpone entre lo que grabas y lo que publicas."}
-        </span>
+        {recap.noVideos ? (
+          <>
+            Un vídeo. {formatHours(recap.hoursToday)} de montaje.{" "}
+            <span className="italic text-flame">
+              El freno para empezar no es la cámara, es lo que viene después.
+            </span>
+          </>
+        ) : (
+          <>
+            {recap.videosMonth} vídeos al mes. {recap.neverEdited ? "Sin montar, son " : ""}
+            {formatHours(recap.hoursToday)}
+            {recap.neverEdited ? " de trabajo si empiezas de cero." : " de montaje."}{" "}
+            <span className="italic text-flame">
+              {recap.isBeginner
+                ? "Aún grabas poco: el freno no es la cámara, es lo que viene después."
+                : "Eso es lo que hoy se interpone entre lo que grabas y lo que publicas."}
+            </span>
+          </>
+        )}
       </p>
 
       <div className="mt-7">

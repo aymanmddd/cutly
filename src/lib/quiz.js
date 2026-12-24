@@ -17,6 +17,7 @@ export const QUESTIONS = [
         perWeek: 1,
         basis: "1 a la semana, para que el cálculo no salga a cero",
       },
+      { value: "none", label: "No grabo vídeos", perWeek: 0, basis: "no grabas todavía" },
     ],
   },
   {
@@ -78,30 +79,38 @@ export function computeRecap(answers) {
   const minutes = findOption(1, answers.minutes);
   const spend = findOption(2, answers.spend);
 
-  const videosMonth = volume.perWeek * WEEKS_PER_MONTH;
+  const noVideos = answers.volume === "none";
+  const videosMonth = noVideos ? 1 : volume.perWeek * WEEKS_PER_MONTH;
   const hoursToday = (videosMonth * minutes.minutes) / 60;
   const reviewHours = (videosMonth * REVIEW_MINUTES) / 60;
   const hoursBack = hoursToday - reviewHours;
+  const euros = noVideos ? 0 : spend.euros;
+  const suffix = noVideos ? "" : " al mes";
+  const count = videosMonth === 1 ? "1 vídeo" : `${videosMonth} vídeos`;
 
   return {
     videosMonth,
     hoursToday,
     hoursBack,
-    euros: spend.euros,
+    euros,
+    noVideos,
     isBeginner: answers.volume === "0",
     neverEdited: minutes.estimate === true,
-    calcToday: `${videosMonth} vídeos × ${formatMinutes(minutes.minutes)} = ${formatHours(hoursToday)} al mes`,
-    sourceToday: `Tus respuestas: ${number(volume.perWeek)} ${
-      volume.perWeek === 1 ? "vídeo" : "vídeos"
-    } a la semana (${volume.basis}) y ${formatMinutes(minutes.minutes)} por vídeo (${minutes.basis}).`,
-    calcAfter: `${formatHours(hoursToday)} − ${formatHours(reviewHours)} revisando = ${formatHours(hoursBack)} al mes`,
+    calcToday: `${count} × ${formatMinutes(minutes.minutes)} = ${formatHours(hoursToday)}${suffix}`,
+    sourceToday: noVideos
+      ? `Tus respuestas: no grabas todavía, así que cuento un vídeo y ${formatMinutes(minutes.minutes)} de montaje (${minutes.basis}).`
+      : `Tus respuestas: ${number(volume.perWeek)} ${
+          volume.perWeek === 1 ? "vídeo" : "vídeos"
+        } a la semana (${volume.basis}) y ${formatMinutes(minutes.minutes)} por vídeo (${minutes.basis}).`,
+    calcAfter: `${formatHours(hoursToday)} − ${formatHours(reviewHours)} revisando = ${formatHours(hoursBack)}${suffix}`,
     sourceAfter: `Revisar y descargar son ${REVIEW_MINUTES} min por vídeo. ${
       minutes.estimate
         ? "Junto con la hora de partida, es de las pocas cifras que pongo yo, no una media de mercado."
         : "Es la única cifra que pongo yo, no una media de mercado."
     }`,
-    eurosLine:
-      spend.euros > 0
+    eurosLine: noVideos
+      ? "Aún no hay nada que montar: hoy no pagas nada."
+      : spend.euros > 0
         ? `${spend.euros} € al mes en montaje (${spend.basis}).`
         : "Hoy no pagas a nadie: el coste es tu tiempo.",
   };

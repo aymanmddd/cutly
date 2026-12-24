@@ -1,23 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 
 const ILIMITADOS = ["ilimitado", "anual"];
-
-async function sha256(value) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// La IP del visitante tal como la ve el borde; nunca se guarda en claro.
-function ipDelVisitante(request) {
-  const cabeceras = request.headers;
-  const directa = cabeceras.get("cf-connecting-ip") || cabeceras.get("x-real-ip");
-  if (directa) return directa.trim();
-  const reenviada = cabeceras.get("x-forwarded-for");
-  return reenviada ? reenviada.split(",")[0].trim() : "";
-}
 
 async function asegurarSuscripcion(base44, user) {
   const encontrada = await base44.entities.Subscription.filter({ user_id: user.id }, { limit: 1 });
@@ -74,21 +59,14 @@ export const claimVideo = createServerFn({ method: "POST" })
 
     if (sub.free_video_used) return { allowed: false, reason: "free_used", ...resumen(sub) };
 
-    const ip = ipDelVisitante(getRequest());
-    const ipHash = ip ? await sha256(ip) : "";
-
-    const [porDispositivo, porIp] = await Promise.all([
-      base44.entities.FreeVideoClaim.filter({ device_hash: data.deviceHash }, { limit: 1 }),
-      ipHash
-        ? base44.entities.FreeVideoClaim.filter({ ip_hash: ipHash }, { limit: 1 })
-        : Promise.resolve({ items: [] }),
-    ]);
-    if (porDispositivo.items?.length) return { allowed: false, reason: "device", ...resumen(sub) };
-    if (porIp.items?.length) return { allowed: false, reason: "ip", ...resumen(sub) };
+    const yaUsado = await base44.entities.FreeVideoClaim.filter(
+      { device_hash: data.deviceHash },
+      { limit: 1 },
+    );
+    if (yaUsado.items?.length) return { allowed: false, reason: "device", ...resumen(sub) };
 
     await base44.entities.FreeVideoClaim.create({
       device_hash: data.deviceHash,
-      ip_hash: ipHash,
       user_id: user.id,
       email: user.email,
     });

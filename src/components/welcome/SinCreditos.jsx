@@ -11,11 +11,6 @@ const MOTIVOS = {
     texto:
       "El vídeo gratis es uno por persona y dispositivo. Puedes seguir montando con un plan, desde 4,99 €.",
   },
-  ip: {
-    titulo: "Desde esta conexión ya se usó el vídeo gratis",
-    texto:
-      "El vídeo gratis es uno por persona y conexión. Puedes seguir montando con un plan, desde 4,99 €.",
-  },
   quota: {
     titulo: "Has llegado al límite de tu plan",
     texto: "Los 40 vídeos del mes están usados. Se renuevan con tu próxima factura.",

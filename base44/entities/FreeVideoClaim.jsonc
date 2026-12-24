@@ -5,9 +5,6 @@
     "device_hash": {
       "type": "string"
     },
-    "ip_hash": {
-      "type": "string"
-    },
     "user_id": {
       "type": "string"
     },

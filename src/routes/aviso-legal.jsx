@@ -30,7 +30,7 @@ function AvisoLegal() {
           Calle Diego de Almagro n.º 9, 45100 Sonseca (Toledo), España.
         </p>
         <p>
-          Contacto: aymanmddd@gmail.com. Teléfono: 641 316 203.
+          Contacto: aymanmddd@gmail.com.
         </p>
         <p>
           Al tratarse de una persona física que actúa en nombre propio, no hay razón social, forma

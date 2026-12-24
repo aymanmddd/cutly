@@ -24,8 +24,7 @@ function Privacidad() {
         <p>
           El responsable del tratamiento es Ayman El Mehdaouy El Hardouzi, persona física, con NIF
           03953625V y domicilio en Calle Diego de Almagro n.º 9, 45100 Sonseca (Toledo), España.
-          Para cualquier cosa relacionada con tus datos, escribe a aymanmddd@gmail.com o llama al
-          641 316 203.
+          Para cualquier cosa relacionada con tus datos, escribe a aymanmddd@gmail.com.
         </p>
         <p>
           Tratamos tus datos conforme al Reglamento (UE) 2016/679 (RGPD) y a la Ley Orgánica

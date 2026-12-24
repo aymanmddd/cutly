@@ -24,7 +24,7 @@ function Terminos() {
         <p>
           El vendedor es Ayman El Mehdaouy El Hardouzi, persona física, con NIF 03953625V y
           domicilio en Calle Diego de Almagro n.º 9, 45100 Sonseca (Toledo), España. Puedes
-          escribirnos a aymanmddd@gmail.com o llamar al 641 316 203.
+          escribirnos a aymanmddd@gmail.com.
         </p>
         <p>
           Estas condiciones se aplican a la contratación del servicio Cutly y se ajustan al texto

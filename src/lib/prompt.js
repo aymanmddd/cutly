@@ -17,6 +17,9 @@ export function interpretarPrompt(estilo = {}) {
     subtitulos = "decide",
     idioma = "decide",
     estiloSub = "decide",
+    posicionSub = "decide",
+    colorSub = "decide",
+    fondoSub = "decide",
     formato = "decide",
     duracion = "decide",
     energia = "decide",
@@ -95,7 +98,7 @@ export function interpretarPrompt(estilo = {}) {
     aplicado.push("audio más limpio");
   }
 
-  // Subtítulos: hoy se guardan, no se queman en el vídeo. Con doblaje van en el idioma nuevo.
+  // Subtítulos: se queman en el vídeo. Con doblaje van en el idioma de la voz nueva.
   let subs = subtitulos === "si";
   if (/sin subt[ií]tulos/.test(t)) subs = false;
   else if (/subt[ií]tul/.test(t)) subs = true;
@@ -104,6 +107,9 @@ export function interpretarPrompt(estilo = {}) {
   if (doblajeActivo) idiomaFinal = idiomaDoblar;
   else if (subs && idiomaEscrito) idiomaFinal = idiomaEscrito.id;
   const estiloSubFinal = estiloSub === "decide" ? "grandes" : estiloSub;
+  const posicionFinal = posicionSub === "decide" ? "abajo" : posicionSub;
+  const colorFinal = colorSub === "decide" ? "blanco" : colorSub;
+  const fondoFinal = fondoSub === "decide" ? "si" : fondoSub;
 
   // Formato de salida.
   let formatoFinal = formato === "decide" ? "original" : formato;
@@ -142,7 +148,14 @@ export function interpretarPrompt(estilo = {}) {
     limpiarRuido,
     formato: formatoFinal,
     doblaje: { activo: doblajeActivo, idioma: idiomaDoblar },
-    subtitulos: { activo: subs, idioma: idiomaFinal, estilo: estiloSubFinal },
+    subtitulos: {
+      activo: subs,
+      idioma: idiomaFinal,
+      estilo: estiloSubFinal,
+      posicion: posicionFinal,
+      color: colorFinal,
+      fondo: fondoFinal,
+    },
     audioIlegible: audioIlegibleFinal,
     musica,
     aplicado,

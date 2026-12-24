@@ -15,8 +15,8 @@ import { interpretarPrompt } from "@/lib/prompt";
 import { montarVideo } from "@/lib/trimVideo";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
 import { deviceHash } from "@/lib/deviceFingerprint";
-import { extraerAudioParaSubir, descargarVoz } from "@/lib/dubAudio";
-import { construirCues } from "@/lib/subtitles";
+import { decodificar, wavDeBuffer, descargarVoz } from "@/lib/dubAudio";
+import { construirCues, construirTrozos, repartirTraduccion } from "@/lib/subtitles";
 import { base44 } from "@/api/base44Client";
 import { claimVideo, generarVoz, getEntitlement, transcribirVoz, traducirTexto } from "@/lib/server-fns";
 import SiteFooter from "@/components/SiteFooter";
@@ -68,16 +68,27 @@ function Bienvenida() {
   }, []);
 
   // La transcripción se hace una vez por vídeo y sirve para doblar y para subtitular.
+  // Va por tramos de voz para que cada línea caiga en su segundo exacto.
   const transcripcionRef = useRef(null);
 
   const asegurarTranscripcion = () => {
     if (!transcripcionRef.current) {
       transcripcionRef.current = (async () => {
-        const audio = await extraerAudioParaSubir(archivo);
-        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: audio });
-        const salida = await transcribirVoz({ data: { fileUri: file_uri } });
-        if (!salida?.ok) throw new Error(salida?.error || "No hemos podido transcribir este vídeo.");
-        return salida.texto;
+        const buffer = await decodificar(archivo);
+        const trozos = construirTrozos(result.silencesAll || [], result.duration);
+        const textos = await Promise.all(
+          trozos.map(async (trozo) => {
+            const audio = wavDeBuffer(buffer, trozo.start, trozo.end);
+            const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: audio });
+            const salida = await transcribirVoz({ data: { fileUri: file_uri } });
+            return salida?.ok ? salida.texto : "";
+          }),
+        );
+        const conTexto = trozos
+          .map((trozo, indice) => ({ ...trozo, texto: textos[indice] || "" }))
+          .filter((trozo) => trozo.texto);
+        if (!conTexto.length) throw new Error("No hemos podido transcribir la voz de este vídeo.");
+        return { trozos: conTexto, texto: conTexto.map((trozo) => trozo.texto).join(" ") };
       })().catch((error) => {
         transcripcionRef.current = null;
         throw error;
@@ -94,7 +105,7 @@ function Bienvenida() {
   const hacerDoblaje = async (idioma) => {
     setDoblaje({ estado: "preparando", idioma, voz: null, mensaje: "" });
     try {
-      const original = await asegurarTranscripcion();
+      const { texto: original } = await asegurarTranscripcion();
       const traduccion = await traducirTexto({ data: { texto: original.slice(0, 5000), idioma } });
       if (!traduccion?.ok) {
         setDoblaje({
@@ -130,7 +141,8 @@ function Bienvenida() {
   const hacerSubtitulos = async (idioma) => {
     setSubtitulosPrep({ estado: "preparando", idioma, cues: [], mensaje: "" });
     try {
-      let texto = await asegurarTranscripcion();
+      const { trozos, texto } = await asegurarTranscripcion();
+      let conTexto = trozos;
       if (idioma !== "video") {
         const traduccion = await traducirTexto({ data: { texto: texto.slice(0, 5000), idioma } });
         if (!traduccion?.ok) {
@@ -142,9 +154,9 @@ function Bienvenida() {
           });
           return;
         }
-        texto = traduccion.texto;
+        conTexto = repartirTraduccion(trozos, traduccion.texto);
       }
-      const cues = construirCues(texto, result.duration, result.silencesAll || []);
+      const cues = construirCues(conTexto);
       if (!cues.length) {
         setSubtitulosPrep({
           estado: "error",
@@ -324,7 +336,12 @@ function Bienvenida() {
         audio: modoAudio,
         vozDoblada: conDoblaje ? doblaje.voz : null,
         subtitulos: cuesSub,
-        estiloSub: plan.subtitulos.estilo,
+        estiloSub: {
+          modo: plan.subtitulos.estilo,
+          posicion: plan.subtitulos.posicion,
+          color: plan.subtitulos.color,
+          fondo: plan.subtitulos.fondo,
+        },
         formato: plan.formato,
         limpiarRuido: plan.limpiarRuido,
         musica: plan.musica?.estilo,

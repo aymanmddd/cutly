@@ -44,6 +44,26 @@ const ESTILO_SUB = [
   DECIDE,
 ];
 
+const POSICION_SUB = [
+  { id: "abajo", label: "Abajo" },
+  { id: "centro", label: "En el centro" },
+  { id: "arriba", label: "Arriba" },
+  DECIDE,
+];
+
+const COLOR_SUB = [
+  { id: "blanco", label: "Blanco" },
+  { id: "amarillo", label: "Amarillo" },
+  { id: "negro", label: "Negro" },
+  DECIDE,
+];
+
+const FONDO_SUB = [
+  { id: "si", label: "Con fondo" },
+  { id: "no", label: "Sin fondo" },
+  DECIDE,
+];
+
 const FORMATO = [
   { id: "vertical", label: "Vertical (TikTok y Reels)" },
   { id: "horizontal", label: "Horizontal (YouTube)" },
@@ -251,6 +271,24 @@ export default function StepStyle({
               opciones={ESTILO_SUB}
               valor={estilo.estiloSub}
               onElegir={cambiar("estiloSub")}
+            />
+            <PreguntaGrupo
+              titulo="Dónde van"
+              opciones={POSICION_SUB}
+              valor={estilo.posicionSub}
+              onElegir={cambiar("posicionSub")}
+            />
+            <PreguntaGrupo
+              titulo="Color del texto"
+              opciones={COLOR_SUB}
+              valor={estilo.colorSub}
+              onElegir={cambiar("colorSub")}
+            />
+            <PreguntaGrupo
+              titulo="Fondo del texto"
+              opciones={FONDO_SUB}
+              valor={estilo.fondoSub}
+              onElegir={cambiar("fondoSub")}
             />
           </>
         )}

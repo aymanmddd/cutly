@@ -23,6 +23,13 @@ export default function ResumenMontaje({ plan, trabajando, preparando, onMontar,
         ))}
       </ul>
 
+      {plan.aplicado.length > 0 && (
+        <div className="mt-3 rounded-2xl border border-flame/30 bg-flame/[0.06] px-3.5 py-3">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-flame">De tu texto</p>
+          <p className="mt-1 text-[12.5px] leading-snug text-ink">{plan.aplicado.join(" · ")}</p>
+        </div>
+      )}
+
       {plan.avisos.length > 0 && (
         <div className="mt-3 rounded-2xl bg-flame/10 px-3.5 py-3">
           {plan.avisos.map((aviso) => (

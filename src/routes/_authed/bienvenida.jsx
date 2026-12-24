@@ -76,14 +76,21 @@ function Bienvenida() {
       transcripcionRef.current = (async () => {
         const buffer = await decodificar(archivo);
         const trozos = construirTrozos(result.silencesAll || [], result.duration);
-        const textos = await Promise.all(
-          trozos.map(async (trozo) => {
-            const audio = wavDeBuffer(buffer, trozo.start, trozo.end);
-            const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: audio });
-            const salida = await transcribirVoz({ data: { fileUri: file_uri } });
-            return salida?.ok ? salida.texto : "";
-          }),
-        );
+        const transcribirTrozo = async (trozo) => {
+          const audio = wavDeBuffer(buffer, trozo.start, trozo.end);
+          const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: audio });
+          const salida = await transcribirVoz({ data: { fileUri: file_uri } });
+          return salida?.ok ? salida.texto : "";
+        };
+        const textos = await Promise.all(trozos.map(transcribirTrozo));
+        // Un tramo que falla no debe tumbar el resto: se reintenta una vez.
+        const fallidos = trozos.map((trozo, indice) => ({ trozo, indice })).filter(({ indice }) => !textos[indice]);
+        if (fallidos.length) {
+          const reintentos = await Promise.all(fallidos.map(({ trozo }) => transcribirTrozo(trozo)));
+          reintentos.forEach((texto, posicion) => {
+            if (texto) textos[fallidos[posicion].indice] = texto;
+          });
+        }
         const conTexto = trozos
           .map((trozo, indice) => ({ ...trozo, texto: textos[indice] || "" }))
           .filter((trozo) => trozo.texto);
@@ -102,79 +109,70 @@ function Bienvenida() {
   const subtitulosEnCurso = useRef(false);
   const subtitulosPendiente = useRef(null);
 
-  const hacerDoblaje = async (idioma) => {
-    setDoblaje({ estado: "preparando", idioma, voz: null, mensaje: "" });
+  const intentarDoblaje = async (idioma) => {
     try {
       const { texto: original } = await asegurarTranscripcion();
       const traduccion = await traducirTexto({ data: { texto: original.slice(0, 5000), idioma } });
       if (!traduccion?.ok) {
-        setDoblaje({
-          estado: "error",
-          idioma,
-          voz: null,
-          mensaje: traduccion?.error || "No hemos podido traducir la voz.",
-        });
-        return;
+        return { ok: false, mensaje: traduccion?.error || "No hemos podido traducir la voz." };
       }
       const salida = await generarVoz({ data: { texto: traduccion.texto.slice(0, 4500), idioma } });
       if (!salida?.ok) {
-        setDoblaje({
-          estado: "error",
-          idioma,
-          voz: null,
-          mensaje: salida?.error || "No hemos podido generar la voz doblada.",
-        });
-        return;
+        return { ok: false, mensaje: salida?.error || "No hemos podido generar la voz doblada." };
       }
-      const voz = await descargarVoz(salida.url);
-      setDoblaje({ estado: "listo", idioma, voz, mensaje: "" });
+      return { ok: true, voz: await descargarVoz(salida.url) };
     } catch (error) {
-      setDoblaje({
-        estado: "error",
-        idioma,
-        voz: null,
-        mensaje: error?.message || "No hemos podido doblar este vídeo. Prueba con otra opción de audio.",
-      });
+      return {
+        ok: false,
+        mensaje:
+          error?.message || "No hemos podido doblar este vídeo. Prueba con otra opción de audio.",
+      };
     }
   };
 
-  const hacerSubtitulos = async (idioma) => {
-    setSubtitulosPrep({ estado: "preparando", idioma, cues: [], mensaje: "" });
+  // Un fallo puntual no cuesta la voz: se reintenta una vez antes de rendirse.
+  const hacerDoblaje = async (idioma) => {
+    setDoblaje({ estado: "preparando", idioma, voz: null, mensaje: "" });
+    let salida = await intentarDoblaje(idioma);
+    if (!salida.ok) salida = await intentarDoblaje(idioma);
+    setDoblaje(
+      salida.ok
+        ? { estado: "listo", idioma, voz: salida.voz, mensaje: "" }
+        : { estado: "error", idioma, voz: null, mensaje: salida.mensaje },
+    );
+  };
+
+  const intentarSubtitulos = async (idioma) => {
     try {
       const { trozos, texto } = await asegurarTranscripcion();
       let conTexto = trozos;
       if (idioma !== "video") {
         const traduccion = await traducirTexto({ data: { texto: texto.slice(0, 5000), idioma } });
         if (!traduccion?.ok) {
-          setSubtitulosPrep({
-            estado: "error",
-            idioma,
-            cues: [],
-            mensaje: traduccion?.error || "No hemos podido traducir los subtítulos.",
-          });
-          return;
+          return { ok: false, mensaje: traduccion?.error || "No hemos podido traducir los subtítulos." };
         }
         conTexto = repartirTraduccion(trozos, traduccion.texto);
       }
       const cues = construirCues(conTexto);
       if (!cues.length) {
-        setSubtitulosPrep({
-          estado: "error",
-          idioma,
-          cues: [],
-          mensaje: "No hemos podido repartir los subtítulos por el vídeo.",
-        });
-        return;
+        return { ok: false, mensaje: "No hemos podido repartir los subtítulos por el vídeo." };
       }
-      setSubtitulosPrep({ estado: "listo", idioma, cues, mensaje: "" });
+      return { ok: true, cues };
     } catch (error) {
-      setSubtitulosPrep({
-        estado: "error",
-        idioma,
-        cues: [],
-        mensaje: error?.message || "No hemos podido preparar los subtítulos.",
-      });
+      return { ok: false, mensaje: error?.message || "No hemos podido preparar los subtítulos." };
     }
+  };
+
+  // Igual con los subtítulos: dos intentos y, si no, el motivo real en pantalla.
+  const hacerSubtitulos = async (idioma) => {
+    setSubtitulosPrep({ estado: "preparando", idioma, cues: [], mensaje: "" });
+    let salida = await intentarSubtitulos(idioma);
+    if (!salida.ok) salida = await intentarSubtitulos(idioma);
+    setSubtitulosPrep(
+      salida.ok
+        ? { estado: "listo", idioma, cues: salida.cues, mensaje: "" }
+        : { estado: "error", idioma, cues: [], mensaje: salida.mensaje },
+    );
   };
 
   // Si cambia el idioma mientras se prepara, el nuevo se hace al terminar el anterior.

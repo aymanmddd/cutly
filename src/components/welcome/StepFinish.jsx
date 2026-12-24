@@ -133,6 +133,13 @@ export default function StepFinish({
         anterior={versiones[activa - 1]?.resumen || null}
       />
 
+      {montaje.aplicado?.length > 0 && (
+        <p className="mt-2 rounded-2xl border border-flame/25 bg-flame/[0.06] px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
+          <span className="font-extrabold text-flame">De tu texto: </span>
+          {montaje.aplicado.join(" · ")}
+        </p>
+      )}
+
       {montaje.avisos?.map((aviso) => (
         <p
           key={aviso}

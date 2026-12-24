@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { interpretarPrompt } from "@/lib/prompt";
-import { IDIOMAS } from "@/lib/languages";
+import { IDIOMAS, IDIOMA_POR_ID } from "@/lib/languages";
 import PreguntaGrupo from "@/components/welcome/PreguntaGrupo";
 import AclaracionPrompt from "@/components/welcome/AclaracionPrompt";
 import ResumenMontaje from "@/components/welcome/ResumenMontaje";
@@ -63,13 +63,25 @@ export default function StepStyle({
       };
     });
 
-  const idiomaDoblar = estilo.idiomaDoblaje === "decide" ? "es" : estilo.idiomaDoblaje;
-  const idiomaSubs = estilo.idioma === "decide" ? "video" : estilo.idioma;
-  const preparandoVoz = puedeDoblar && estilo.doblaje === "si" && doblaje?.estado === "preparando";
-  const preparandoSubs = puedeDoblar && estilo.subtitulos === "si" && subtitulosPrep?.estado === "preparando";
-  const preparando = preparandoVoz
+  // Se prepara siempre el idioma que manda el plan: el prompt libre puede cambiarlo.
+  const idiomaDoblar = plan.doblaje.idioma;
+  const idiomaElegido = estilo.idiomaDoblaje === "decide" ? "es" : estilo.idiomaDoblaje;
+  const idiomaSubs = plan.subtitulos.idioma;
+  const nombreIdioma = (id) =>
+    id === "video" ? "el idioma del vídeo" : IDIOMA_POR_ID[id]?.label || id;
+
+  const vozLista = doblaje?.estado === "listo" && doblaje.idioma === plan.doblaje.idioma;
+  const vozPendiente =
+    puedeDoblar && plan.doblaje.activo && !vozLista && doblaje?.estado !== "error";
+  const subsListos =
+    subtitulosPrep?.estado === "listo" && subtitulosPrep.idioma === plan.subtitulos.idioma;
+  const subsError =
+    subtitulosPrep?.estado === "error" && subtitulosPrep.idioma === plan.subtitulos.idioma;
+  const subsPendiente =
+    puedeDoblar && plan.subtitulos.activo && !subsListos && !subsError;
+  const preparando = vozPendiente
     ? "Preparando la voz…"
-    : preparandoSubs
+    : subsPendiente
       ? "Preparando los subtítulos…"
       : "";
   const conMusica = Boolean(plan.musica);
@@ -153,13 +165,21 @@ export default function StepStyle({
               no cortamos silencios, porque la voz nueva lleva su propio ritmo.
             </p>
 
-            {doblaje?.estado === "preparando" && (
+            {plan.doblaje.idioma !== idiomaElegido && (
+              <p className="mt-1 text-[11.5px] font-bold text-flame">
+                Tu texto manda: doblamos al {nombreIdioma(plan.doblaje.idioma).toLowerCase()}.
+              </p>
+            )}
+
+            {vozPendiente && (
               <p className="mt-2 text-[12px] font-extrabold text-flame">Preparando la voz doblada…</p>
             )}
-            {doblaje?.estado === "listo" && (
-              <p className="mt-2 text-[12px] font-extrabold text-ink">Voz doblada lista.</p>
+            {vozLista && (
+              <p className="mt-2 text-[12px] font-extrabold text-ink">
+                Voz doblada lista en {nombreIdioma(plan.doblaje.idioma).toLowerCase()}.
+              </p>
             )}
-            {doblaje?.estado === "error" && (
+            {doblaje?.estado === "error" && doblaje.idioma === plan.doblaje.idioma && (
               <p className="mt-2 text-[12px] font-extrabold text-flame">{doblaje.mensaje}</p>
             )}
           </div>
@@ -222,45 +242,51 @@ export default function StepStyle({
         {estilo.subtitulos === "si" && (
           <>
             <div className="rounded-2xl border border-ink/12 bg-white px-3.5 py-3">
-              <label
-                htmlFor="idioma-subs"
-                className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft"
-              >
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
                 Idioma de los subtítulos
-              </label>
-              <select
-                id="idioma-subs"
-                value={estilo.idioma}
-                onChange={(event) => cambiar("idioma")(event.target.value)}
-                className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-[13.5px] font-bold text-ink focus:border-flame focus:outline-none"
-              >
-                <option value="video">El mismo idioma del vídeo</option>
-                <option value="decide">Que decida Cutly</option>
-                {IDIOMAS.map((idioma) => (
-                  <option key={idioma.id} value={idioma.id}>
-                    {idioma.label}
-                  </option>
-                ))}
-              </select>
-
-              <p className="mt-2 text-[11.5px] leading-snug text-ink-soft">
-                {puedeDoblar
-                  ? "Transcribimos la voz y, si eliges otro idioma, traducimos solo el texto de los subtítulos."
-                  : "Este vídeo no se puede transcribir: no leemos su voz, así que no habrá subtítulos."}
               </p>
-              {estilo.doblaje === "si" && puedeDoblar && (
-                <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  Con doblaje salen en el idioma de la voz nueva.
+
+              {plan.doblaje.activo ? (
+                <p className="mt-1.5 text-[12.5px] leading-snug text-ink">
+                  Con doblaje manda la voz nueva: los subtítulos salen en{" "}
+                  <span className="font-extrabold">
+                    {nombreIdioma(plan.subtitulos.idioma).toLowerCase()}
+                  </span>
+                  . El selector de idioma no se usa.
                 </p>
+              ) : (
+                <>
+                  <select
+                    id="idioma-subs"
+                    value={estilo.idioma}
+                    onChange={(event) => cambiar("idioma")(event.target.value)}
+                    className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-[13.5px] font-bold text-ink focus:border-flame focus:outline-none"
+                  >
+                    <option value="video">El mismo idioma del vídeo</option>
+                    <option value="decide">Que decida Cutly</option>
+                    {IDIOMAS.map((idioma) => (
+                      <option key={idioma.id} value={idioma.id}>
+                        {idioma.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-2 text-[11.5px] leading-snug text-ink-soft">
+                    {puedeDoblar
+                      ? "Transcribimos la voz y, si eliges otro idioma, traducimos solo el texto de los subtítulos."
+                      : "Este vídeo no se puede transcribir: no leemos su voz, así que no habrá subtítulos."}
+                  </p>
+                </>
               )}
 
-              {subtitulosPrep?.estado === "preparando" && (
+              {subsPendiente && (
                 <p className="mt-2 text-[12px] font-extrabold text-flame">Preparando los subtítulos…</p>
               )}
-              {subtitulosPrep?.estado === "listo" && (
-                <p className="mt-2 text-[12px] font-extrabold text-ink">Subtítulos listos.</p>
+              {subsListos && (
+                <p className="mt-2 text-[12px] font-extrabold text-ink">
+                  Subtítulos listos en {nombreIdioma(plan.subtitulos.idioma).toLowerCase()}.
+                </p>
               )}
-              {subtitulosPrep?.estado === "error" && (
+              {subsError && (
                 <p className="mt-2 text-[12px] font-extrabold text-flame">{subtitulosPrep.mensaje}</p>
               )}
             </div>

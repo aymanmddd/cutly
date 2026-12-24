@@ -7,7 +7,7 @@ export default function FreeCredit({ cuenta }) {
   } else if (cuenta.plan === "mensual") {
     texto = `${cuenta.videosLeft} de 40 este mes`;
   } else {
-    texto = cuenta.freeLeft > 0 ? "Te queda 1 vídeo gratis" : "Sin vídeos gratis";
+    texto = cuenta.freeLeft > 0 ? "Te queda 1 vídeo gratis" : "Ya usaste tu vídeo gratis";
   }
 
   const activo = cuenta.plan === "free" && cuenta.freeLeft > 0;

@@ -1,4 +1,6 @@
-const MIN_SILENCE_SECONDS = 0.45;
+// Se detectan desde 0,2 s para que el prompt pueda pedir cortes más agresivos.
+const MIN_SILENCE_SECONDS = 0.2;
+export const MIN_POR_DEFECTO = 0.45;
 
 export function formatClock(seconds) {
   const total = Math.max(0, Math.round(seconds));
@@ -31,6 +33,15 @@ export function buildSegments(silences, duration) {
 
 export function cutList(silences) {
   return silences.map((s) => `${formatClock(s.start)}–${formatClock(s.end)}`).join(" · ");
+}
+
+// Elige qué silencios se cortan según lo que pida el prompt.
+export function filtrarSilencios(silences, minDuracion = MIN_POR_DEFECTO) {
+  const elegidos = (silences || []).filter((s) => s.end - s.start >= minDuracion);
+  return {
+    silences: elegidos,
+    silenceTotal: elegidos.reduce((sum, s) => sum + (s.end - s.start), 0),
+  };
 }
 
 // Solo falla si el navegador no puede abrir el vídeo: sin audio se sigue adelante.
@@ -125,6 +136,7 @@ export async function analyzeVideo(file, onStep = () => {}) {
       height: meta.height,
       audio: false,
       silences: [],
+      silencesAll: [],
       silenceTotal: 0,
       finalDuration: total,
     };
@@ -151,7 +163,7 @@ export async function analyzeVideo(file, onStep = () => {}) {
   const loud = sorted[Math.floor(sorted.length * 0.9)] || 0;
   const threshold = Math.max(0.006, loud * 0.07);
 
-  const silences = [];
+  const silencesAll = [];
   let runStart = -1;
   for (let i = 0; i < frames; i += 1) {
     const quiet = levels[i] < threshold;
@@ -159,24 +171,25 @@ export async function analyzeVideo(file, onStep = () => {}) {
     if (!quiet && runStart !== -1) {
       const start = (runStart * frameSize) / rate;
       const end = Math.min((i * frameSize) / rate, audioDuration);
-      if (end - start >= MIN_SILENCE_SECONDS) silences.push({ start, end });
+      if (end - start >= MIN_SILENCE_SECONDS) silencesAll.push({ start, end });
       runStart = -1;
     }
   }
   if (runStart !== -1) {
     const start = (runStart * frameSize) / rate;
     if (audioDuration - start >= MIN_SILENCE_SECONDS) {
-      silences.push({ start, end: audioDuration });
+      silencesAll.push({ start, end: audioDuration });
     }
   }
 
-  const silenceTotal = silences.reduce((sum, s) => sum + (s.end - s.start), 0);
+  const { silences, silenceTotal } = filtrarSilencios(silencesAll);
   return {
     duration: total,
     width: meta.width,
     height: meta.height,
     audio: true,
     silences,
+    silencesAll,
     silenceTotal,
     finalDuration: Math.max(0, total - silenceTotal),
   };

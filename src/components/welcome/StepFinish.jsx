@@ -1,4 +1,6 @@
-import { Download } from "lucide-react";
+import { Download, SlidersHorizontal } from "lucide-react";
+import VersionBar from "@/components/welcome/VersionBar";
+import { formatClock } from "@/lib/videoAnalysis";
 
 function extension(tipo) {
   return (tipo || "").includes("mp4") ? "mp4" : "webm";
@@ -9,6 +11,12 @@ export default function StepFinish({
   progreso,
   montaje,
   error,
+  versiones = [],
+  activa = 0,
+  comparando = false,
+  onCambiar,
+  onComparar,
+  onRetocar,
   onMontar,
   onTerminar,
   onVolver,
@@ -86,7 +94,7 @@ export default function StepFinish({
           Aquí sale tu vídeo.
         </h2>
         <p className="mt-2 text-[13.5px] leading-snug text-ink-soft">
-          Todavía no hay nada montado. Se hace en el paso 2, con el vídeo que subiste.
+          Todavía no hay nada montado. Se hace con el vídeo que subiste y lo que nos cuentes.
         </p>
         <button
           type="button"
@@ -99,10 +107,12 @@ export default function StepFinish({
     );
   }
 
+  const anterior = comparando && activa > 0 ? versiones[activa - 1] : null;
+
   return (
     <div>
       <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
-        Paso 3 de 3
+        Paso 4 de 4
       </p>
       <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
         Tu vídeo, <span className="italic text-flame">montado</span>.
@@ -117,22 +127,73 @@ export default function StepFinish({
         />
       </div>
 
+      {montaje.aplicado?.length > 0 && (
+        <p className="mt-3 rounded-2xl bg-ink/[0.06] px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
+          Aplicado de tu texto: <span className="font-extrabold text-ink">{montaje.aplicado.join(" · ")}</span>
+          {typeof montaje.cortes === "number" ? ` · ${montaje.cortes} cortes` : ""}
+        </p>
+      )}
+
+      {montaje.avisos?.map((aviso) => (
+        <p
+          key={aviso}
+          className="mt-2 rounded-2xl bg-flame/10 px-3.5 py-3 text-[12px] leading-snug text-ink-soft"
+        >
+          <span className="font-extrabold text-flame">No puedo hacerlo: </span>
+          {aviso}
+        </p>
+      ))}
+
       {montaje.musica && (
-        <p className="mt-3 rounded-2xl bg-flame/10 px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
+        <p className="mt-2 rounded-2xl bg-flame/10 px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
           Montado sin el audio original y con el estilo{" "}
           <span className="font-extrabold text-flame">{montaje.musica}</span> elegido. La pista de
           fondo entra en cuanto la tengamos lista.
         </p>
       )}
 
-      <a
-        href={montaje.url}
-        download={`cutly-primer-montaje.${extension(montaje.tipo)}`}
-        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99]"
-      >
-        <Download className="h-4 w-4" strokeWidth={2.6} />
-        Descargar el vídeo
-      </a>
+      <VersionBar
+        versiones={versiones}
+        activa={activa}
+        comparando={comparando}
+        onCambiar={onCambiar}
+        onComparar={onComparar}
+      />
+
+      <div className="mt-4 flex gap-2.5">
+        <a
+          href={montaje.url}
+          download={`cutly-video.${extension(montaje.tipo)}`}
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99]"
+        >
+          <Download className="h-4 w-4" strokeWidth={2.6} />
+          Descargar
+        </a>
+        <button
+          type="button"
+          onClick={onRetocar}
+          className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-ink/15 px-4 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+        >
+          <SlidersHorizontal className="h-4 w-4" strokeWidth={2.6} />
+          Retocar
+        </button>
+      </div>
+
+      {anterior && (
+        <div className="mt-5 border-t border-ink/10 pt-4">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
+            Versión {activa} · {formatClock(anterior.duracion)}
+          </p>
+          <div className="mt-2 overflow-hidden rounded-3xl border border-ink/12 bg-ink">
+            <video
+              src={anterior.url}
+              controls
+              playsInline
+              className="block max-h-[45vh] w-full bg-ink object-contain"
+            />
+          </div>
+        </div>
+      )}
 
       <button
         type="button"

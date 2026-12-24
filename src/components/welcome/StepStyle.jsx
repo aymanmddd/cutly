@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { elegirMusica } from "@/lib/music";
+import { interpretarPrompt } from "@/lib/prompt";
 
 const AUDIO = [
   { id: "original", label: "Dejar el original" },
@@ -50,6 +51,7 @@ function Grupo({ titulo, opciones, valor, onElegir }) {
 export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
   const [estilo, setEstilo] = useState(inicial);
   const musica = useMemo(() => elegirMusica(estilo), [estilo]);
+  const plan = useMemo(() => interpretarPrompt(estilo), [estilo]);
 
   const cambiar = (campo) => (valor) => setEstilo((actual) => ({ ...actual, [campo]: valor }));
 
@@ -91,6 +93,21 @@ export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
               Música elegida: {musica.estilo} · {musica.bpm} ppm
             </p>
             <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">{musica.nota}.</p>
+          </div>
+        )}
+
+        {(plan.aplicado.length > 0 || plan.avisos.length > 0) && (
+          <div className="rounded-2xl bg-ink/[0.06] px-3.5 py-3">
+            {plan.aplicado.length > 0 && (
+              <p className="text-[12px] font-extrabold leading-snug text-ink">
+                Se aplicará: {plan.aplicado.join(" · ")}
+              </p>
+            )}
+            {plan.avisos.map((aviso) => (
+              <p key={aviso} className="mt-1 text-[11.5px] leading-snug text-flame">
+                {aviso}
+              </p>
+            ))}
           </div>
         )}
       </div>

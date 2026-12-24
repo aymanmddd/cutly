@@ -10,7 +10,8 @@ import StepFinish from "@/components/welcome/StepFinish";
 import FreeCredit from "@/components/welcome/FreeCredit";
 import SinCreditos from "@/components/welcome/SinCreditos";
 import { guardarPasos, leerProgreso, marcarHecho, pasoInicial } from "@/lib/onboarding";
-import { analyzeVideo } from "@/lib/videoAnalysis";
+import { analyzeVideo, filtrarSilencios } from "@/lib/videoAnalysis";
+import { interpretarPrompt } from "@/lib/prompt";
 import { montarVideo } from "@/lib/trimVideo";
 import { elegirMusica } from "@/lib/music";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
@@ -47,7 +48,10 @@ function Bienvenida() {
   const [estilo, setEstilo] = useState(() => leerEstilo(user));
   const [montando, setMontando] = useState(false);
   const [progreso, setProgreso] = useState(0);
-  const [montaje, setMontaje] = useState(null);
+  const [versiones, setVersiones] = useState([]);
+  const [activa, setActiva] = useState(0);
+  const [comparando, setComparando] = useState(false);
+  const [cobrado, setCobrado] = useState(false);
   const [errorMontaje, setErrorMontaje] = useState("");
   const [cuenta, setCuenta] = useState(null);
   const [bloqueo, setBloqueo] = useState(null);
@@ -59,6 +63,7 @@ function Bienvenida() {
       .catch(() => {});
   }, []);
 
+  const montaje = versiones[activa] || null;
   const nombre = (user?.full_name || "").trim().split(" ")[0];
   const recienLlegado = resueltos.length === 0 && !hecho;
 
@@ -77,7 +82,27 @@ function Bienvenida() {
       const analisis = await analyzeVideo(file, setMensaje);
       setArchivo(file);
       setResult(analisis);
+      setVersiones([]);
+      setActiva(0);
+      setComparando(false);
+      setCobrado(false);
       setAnalizando(false);
+
+      // El vídeo gratis se comprueba aquí, al subirlo: así el montaje arranca sin esperas
+      // y el navegador no bloquea la reproducción por perder el toque del usuario.
+      try {
+        const permiso = await reclamarVideo({ data: { deviceHash: await deviceHash() } });
+        setCuenta(permiso);
+        if (!permiso.allowed) {
+          setBloqueo(permiso.reason);
+          return;
+        }
+        setCobrado(true);
+      } catch {
+        setErrorArchivo("No hemos podido comprobar tu vídeo gratis. Elige el archivo otra vez.");
+        return;
+      }
+
       await resolver("subir");
       setPaso(2);
     } catch (error) {
@@ -94,46 +119,49 @@ function Bienvenida() {
     setPaso(3);
   };
 
-  const montar = async (nuevoEstilo) => {
-    if (!archivo || !result || reclamando) return;
-    setReclamando(true);
-    setErrorMontaje("");
-    try {
-      const permiso = await reclamarVideo({ data: { deviceHash: await deviceHash() } });
-      setCuenta(permiso);
-      if (!permiso.allowed) {
-        setBloqueo(permiso.reason);
-        setReclamando(false);
-        return;
-      }
-    } catch {
-      setReclamando(false);
-      setErrorMontaje("No hemos podido comprobar tu vídeo gratis. Inténtalo otra vez.");
-      return;
-    }
-    setReclamando(false);
+  // Sin ningún await antes de montarVideo: el navegador exige el toque del usuario
+  // para arrancar la reproducción y cualquier espera lo pierde.
+  const montar = (nuevoEstilo) => {
+    if (!archivo || !result || !cobrado || montando) return;
+
     setEstilo(nuevoEstilo);
-    await guardarEstilo(nuevoEstilo);
-    const musica = nuevoEstilo.audio === "musica" ? elegirMusica(nuevoEstilo) : null;
+    guardarEstilo(nuevoEstilo).catch(() => {});
+    const plan = interpretarPrompt(nuevoEstilo);
+    const corte = filtrarSilencios(result.silencesAll || result.silences, plan.minSilencio);
+    const musica = plan.audio === "musica" ? elegirMusica(nuevoEstilo) : null;
+
     setPaso(4);
     setMontando(true);
     setProgreso(0);
     setErrorMontaje("");
-    try {
-      const salida = await montarVideo(
-        archivo,
-        result.silences,
-        result.duration,
-        { audio: nuevoEstilo.audio, musica: musica?.estilo },
-        setProgreso,
-      );
-      setMontaje({ url: URL.createObjectURL(salida.blob), tipo: salida.tipo, musica: salida.musica });
-      setMontando(false);
-      await resolver("estilo");
-    } catch (error) {
-      setMontando(false);
-      setErrorMontaje(error?.message || "El navegador ha cortado el montaje a medias.");
-    }
+
+    montarVideo(
+      archivo,
+      corte.silences,
+      result.duration,
+      { audio: plan.audio, musica: musica?.estilo },
+      setProgreso,
+    )
+      .then((salida) => {
+        const version = {
+          url: URL.createObjectURL(salida.blob),
+          tipo: salida.tipo,
+          duracion: salida.duration,
+          musica: salida.musica,
+          cortes: corte.silences.length,
+          aplicado: plan.aplicado,
+          avisos: plan.avisos,
+        };
+        setVersiones([...versiones, version]);
+        setActiva(versiones.length);
+        setComparando(false);
+        setMontando(false);
+        resolver("estilo").catch(() => {});
+      })
+      .catch((error) => {
+        setMontando(false);
+        setErrorMontaje(error?.message || "El navegador ha cortado el montaje a medias.");
+      });
   };
 
   const saltar = async (id) => {
@@ -155,7 +183,10 @@ function Bienvenida() {
     }
     setArchivo(null);
     setResult(null);
-    setMontaje(null);
+    setVersiones([]);
+    setActiva(0);
+    setComparando(false);
+    setCobrado(false);
     setErrorMontaje("");
     setProgreso(0);
     setPaso(1);
@@ -282,7 +313,7 @@ function Bienvenida() {
           {!hecho && !bloqueo && paso === 3 && (
             <StepStyle
               inicial={estilo}
-              trabajando={reclamando}
+              trabajando={montando}
               onListo={montar}
               onVolver={() => setPaso(2)}
             />
@@ -294,6 +325,12 @@ function Bienvenida() {
               progreso={progreso}
               montaje={montaje}
               error={errorMontaje}
+              versiones={versiones}
+              activa={activa}
+              comparando={comparando}
+              onCambiar={setActiva}
+              onComparar={() => setComparando((valor) => !valor)}
+              onRetocar={() => setPaso(3)}
               onMontar={() => montar(estilo)}
               onTerminar={terminar}
               onVolver={() => setPaso(3)}

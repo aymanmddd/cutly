@@ -5,6 +5,7 @@ import VideoPicker from "@/components/taste/VideoPicker";
 import TasteResult from "@/components/taste/TasteResult";
 import LockedBlock from "@/components/taste/LockedBlock";
 import { analyzeVideo, grabFrame } from "@/lib/videoAnalysis";
+import { saveTaste } from "@/lib/planStore";
 
 export const Route = createFileRoute("/avance")({
   head: () => ({
@@ -38,6 +39,11 @@ function Avance() {
       ]);
       setResult(analysis);
       setFrame(still);
+      saveTaste({
+        silences: analysis.silences.length,
+        silenceTotal: analysis.silenceTotal,
+        duration: analysis.duration,
+      });
       setStatus("done");
     } catch {
       setStatus("error");
@@ -101,7 +107,7 @@ function Avance() {
           {status === "done" && result && (
             <>
               <TasteResult result={result} fileName={fileName} />
-              <LockedBlock frame={frame} />
+              <LockedBlock frame={frame} showCta />
               <button
                 type="button"
                 onClick={() => {

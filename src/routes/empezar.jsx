@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { QUESTIONS } from "@/lib/quiz";
+import { QUESTIONS, computeRecap } from "@/lib/quiz";
+import { saveRecap } from "@/lib/planStore";
 import Wordmark from "@/components/landing/Wordmark";
 import ProgressBar from "@/components/onboarding/ProgressBar";
 import QuestionStep from "@/components/onboarding/QuestionStep";
@@ -44,6 +45,12 @@ function Empezar() {
 
   const onRecap = step >= total;
   const question = onRecap ? null : QUESTIONS[step];
+
+  useEffect(() => {
+    if (step < total) return;
+    const recap = computeRecap(answers);
+    saveRecap({ hoursToday: recap.hoursToday, hoursBack: recap.hoursBack, euros: recap.euros });
+  }, [step]);
 
   return (
     <main className="min-h-[100dvh] bg-paper text-ink">

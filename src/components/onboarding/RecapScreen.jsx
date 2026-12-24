@@ -1,0 +1,98 @@
+import { computeRecap, formatHours } from "@/lib/quiz";
+import StartButton from "@/components/landing/StartButton";
+
+function Label({ children, dark = false }) {
+  return (
+    <p
+      className={`text-[10px] font-extrabold uppercase tracking-[0.18em] ${
+        dark ? "text-paper/50" : "text-ink-soft"
+      }`}
+    >
+      {children}
+    </p>
+  );
+}
+
+function Source({ children, dark = false }) {
+  return (
+    <p
+      className={`mt-1.5 text-[11.5px] leading-relaxed ${dark ? "text-paper/45" : "text-ink-soft"}`}
+    >
+      {children}
+    </p>
+  );
+}
+
+export default function RecapScreen({ answers, onRestart }) {
+  const recap = computeRecap(answers);
+
+  return (
+    <div>
+      <h1 className="font-display text-[1.95rem] font-normal leading-[1.06] tracking-[-0.01em] sm:text-[2.4rem]">
+        Esto es lo que <span className="italic text-flame">te cuesta hoy</span>.
+      </h1>
+
+      <div className="mt-7 rounded-3xl border border-ink/12 bg-white/60 p-5">
+        <Label>Hoy, con tu ritmo</Label>
+        <p className="mt-2 flex items-baseline gap-1.5">
+          <span className="font-display text-[3rem] leading-none">{formatHours(recap.hoursToday)}</span>
+          <span className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
+            al mes
+          </span>
+        </p>
+        {recap.euros > 0 && (
+          <p className="mt-1.5 text-[14px] font-extrabold text-flame">+ {recap.euros} € al mes</p>
+        )}
+
+        <p className="mt-4 border-t border-ink/10 pt-3 text-[12.5px] font-bold text-ink">
+          {recap.calcToday}
+        </p>
+        <Source>{recap.sourceToday}</Source>
+        <Source>{recap.eurosLine}</Source>
+      </div>
+
+      <div className="mt-3 rounded-3xl bg-ink p-5 text-paper">
+        <Label dark>Con Cutly</Label>
+        <p className="mt-2 flex items-baseline gap-1.5">
+          <span className="font-display text-[3rem] leading-none text-flame">
+            {formatHours(recap.hoursBack)}
+          </span>
+          <span className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-paper/50">
+            al mes
+          </span>
+        </p>
+        {recap.euros > 0 && (
+          <p className="mt-1.5 text-[14px] font-extrabold text-paper/80">
+            y los {recap.euros} € que hoy se van en montaje
+          </p>
+        )}
+
+        <p className="mt-4 border-t border-paper/15 pt-3 text-[12.5px] font-bold text-paper">
+          {recap.calcAfter}
+        </p>
+        <Source dark>{recap.sourceAfter}</Source>
+      </div>
+
+      <p className="mt-8 font-display text-[1.4rem] leading-[1.25]">
+        {recap.videosMonth} vídeos al mes. {formatHours(recap.hoursToday)} de montaje.{" "}
+        <span className="italic text-flame">
+          {recap.isBeginner
+            ? "Aún grabas poco: el freno no es la cámara, es lo que viene después."
+            : "Eso es lo que hoy se interpone entre lo que grabas y lo que publicas."}
+        </span>
+      </p>
+
+      <div className="mt-7">
+        <StartButton label="Montar mi vídeo" hint="Gratis y sin tarjeta. Sin cuenta." />
+      </div>
+
+      <button
+        type="button"
+        onClick={onRestart}
+        className="mt-5 text-[12.5px] font-bold text-ink-soft underline decoration-ink/20 underline-offset-4 transition hover:text-ink"
+      >
+        Cambiar mis respuestas
+      </button>
+    </div>
+  );
+}

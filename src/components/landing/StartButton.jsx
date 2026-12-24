@@ -8,7 +8,7 @@ function formatDuration(seconds) {
   return `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
-export default function StartButton() {
+export default function StartButton({ label = "Empezar gratis", hint = "Gratis y sin tarjeta." }) {
   const inputRef = useRef(null);
   const [clip, setClip] = useState(null);
 
@@ -72,7 +72,7 @@ export default function StartButton() {
           onClick={() => inputRef.current && inputRef.current.click()}
           className="group inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-flame px-7 text-[16px] font-extrabold tracking-tight text-paper shadow-[0_16px_34px_-14px_rgba(223,75,38,0.7)] transition hover:bg-[#c8431f] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-paper sm:w-auto sm:min-w-[250px]"
         >
-          Empezar gratis
+          {label}
           <ArrowRight
             className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
             strokeWidth={2.6}
@@ -81,7 +81,7 @@ export default function StartButton() {
       )}
 
       <p className="mt-3 text-[12.5px] leading-snug text-ink-soft">
-        {clip ? "Puedes cambiar el vídeo cuando quieras." : "Gratis y sin tarjeta. Desde el móvil o el ordenador."}
+        {clip ? "Puedes cambiar el vídeo cuando quieras." : hint}
       </p>
     </div>
   );

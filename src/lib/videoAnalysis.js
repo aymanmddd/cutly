@@ -35,6 +35,18 @@ export function cutList(silences) {
   return silences.map((s) => `${formatClock(s.start)}–${formatClock(s.end)}`).join(" · ");
 }
 
+// Añade el silencio de la primera y de la última esquina: «recortar principio y final».
+export function conExtremos(cortes, todos, duracion) {
+  const lista = [...cortes];
+  const primero = (todos || [])[0];
+  if (primero && primero.start <= 0.05 && !lista.some((c) => c.start <= 0.05)) lista.push(primero);
+  const ultimo = (todos || [])[(todos || []).length - 1];
+  if (ultimo && ultimo.end >= duracion - 0.05 && !lista.some((c) => c.end >= duracion - 0.05)) {
+    lista.push(ultimo);
+  }
+  return lista;
+}
+
 // Elige qué silencios se cortan según lo que pida el prompt.
 export function filtrarSilencios(silences, minDuracion = MIN_POR_DEFECTO) {
   const elegidos = (silences || []).filter((s) => s.end - s.start >= minDuracion);

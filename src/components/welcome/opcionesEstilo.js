@@ -1,0 +1,131 @@
+export const DECIDE = { id: "decide", label: "Que decida Cutly" };
+
+export const AUDIO = [
+  { id: "original", label: "Mantener la voz" },
+  { id: "mezcla", label: "Voz + música de fondo" },
+  { id: "musica", label: "Solo música" },
+  { id: "quitar", label: "Sin audio" },
+  DECIDE,
+];
+
+export const DOBLAJE = [
+  { id: "si", label: "Sí, traducir" },
+  { id: "no", label: "No" },
+  DECIDE,
+];
+
+export const RUIDO = [
+  { id: "limpiar", label: "Limpiarlo" },
+  { id: "dejar", label: "Dejarlo tal cual" },
+  DECIDE,
+];
+
+export const ILEGIBLE = [
+  { id: "silencio", label: "Montarlo en silencio" },
+  { id: "musica", label: "Poner música" },
+  DECIDE,
+];
+
+export const SUBTITULOS = [
+  { id: "si", label: "Sí" },
+  { id: "no", label: "No" },
+  DECIDE,
+];
+
+export const ESTILO_SUB = [
+  { id: "grandes", label: "Grandes y llamativos" },
+  { id: "discretos", label: "Discretos" },
+  { id: "palabra", label: "Palabra a palabra" },
+  DECIDE,
+];
+
+export const POSICION_SUB = [
+  { id: "abajo", label: "Abajo" },
+  { id: "centro", label: "En el centro" },
+  { id: "arriba", label: "Arriba" },
+  DECIDE,
+];
+
+export const COLOR_SUB = [
+  { id: "blanco", label: "Blanco" },
+  { id: "amarillo", label: "Amarillo" },
+  { id: "negro", label: "Negro" },
+  DECIDE,
+];
+
+export const FONDO_SUB = [
+  { id: "si", label: "Con fondo" },
+  { id: "no", label: "Sin fondo" },
+  DECIDE,
+];
+
+export const FORMATO = [
+  { id: "vertical", label: "Vertical (TikTok y Reels)" },
+  { id: "horizontal", label: "Horizontal (YouTube)" },
+  { id: "original", label: "El del original" },
+  DECIDE,
+];
+
+export const DURACION = [
+  { id: "todo", label: "Quitar todo el silencio" },
+  { id: "15", label: "Unos 15 s" },
+  { id: "30", label: "Unos 30 s" },
+  { id: "60", label: "Unos 60 s" },
+  DECIDE,
+];
+
+export const ENERGIA = [
+  { id: "tranquilo", label: "Tranquila" },
+  { id: "animado", label: "Animada" },
+  { id: "epico", label: "Épica" },
+  DECIDE,
+];
+
+export const RITMO = [
+  { id: "rapido", label: "Rápido, con cortes" },
+  { id: "normal", label: "Normal" },
+  { id: "tranquilo", label: "Tranquilo" },
+];
+
+export const TONO = [
+  { id: "cercano", label: "Cercano" },
+  { id: "profesional", label: "Profesional" },
+  { id: "divertido", label: "Divertido" },
+];
+
+export const ARREGLOS = [
+  { id: "silencios", label: "Silencios y muletillas" },
+  { id: "extremos", label: "Recortar principio y final" },
+  { id: "tiktok", label: "Cortes rápidos tipo TikTok" },
+  { id: "pausas", label: "Quitar pausas largas" },
+  { id: "tal_cual", label: "Dejarlo tal cual, solo mejorar el audio" },
+  DECIDE,
+];
+
+// Los que no se combinan con nada: al elegirlos se apaga el resto.
+export const ARREGLOS_EXCLUSIVOS = ["decide", "tal_cual"];
+
+export const CUANTO_CORTAR = [
+  { id: "nada", label: "Nada" },
+  { id: "poco", label: "Un poco" },
+  { id: "agresivo", label: "Agresivo" },
+  DECIDE,
+];
+
+export const ESTILO_VISUAL = [
+  { id: "limpio", label: "Limpio y sobrio" },
+  { id: "divertido", label: "Divertido y con energía" },
+  { id: "profesional", label: "Profesional" },
+  { id: "dramatico", label: "Dramático" },
+  { id: "natural", label: "Natural, sin tocar nada" },
+  DECIDE,
+];
+
+export const EXTRAS = [
+  { id: "zoom", label: "Zoom suave en los cortes" },
+  { id: "trans", label: "Transiciones" },
+  { id: "texto", label: "Texto grande en pantalla" },
+  DECIDE,
+];
+
+export const EXTRAS_EXCLUSIVOS = ["decide"];

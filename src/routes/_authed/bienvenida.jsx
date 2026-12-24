@@ -10,7 +10,7 @@ import StepFinish from "@/components/welcome/StepFinish";
 import FreeCredit from "@/components/welcome/FreeCredit";
 import SinCreditos from "@/components/welcome/SinCreditos";
 import { guardarPasos, leerProgreso, marcarHecho, pasoInicial } from "@/lib/onboarding";
-import { analyzeVideo, filtrarSilencios } from "@/lib/videoAnalysis";
+import { analyzeVideo, conExtremos, filtrarSilencios } from "@/lib/videoAnalysis";
 import { interpretarPrompt } from "@/lib/prompt";
 import { montarVideo } from "@/lib/trimVideo";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
@@ -293,9 +293,16 @@ function Bienvenida() {
     if (quiereDoblaje && !doblajeListo) return;
     const conDoblaje = quiereDoblaje && doblajeListo;
 
-    const corte = filtrarSilencios(result.silencesAll || result.silences, plan.minSilencio);
+    const todos = result.silencesAll || result.silences || [];
+    const corte = plan.sinCortes
+      ? { silences: [], silenceTotal: 0 }
+      : filtrarSilencios(todos, plan.minSilencio);
     // Con voz doblada no cortamos silencios: la voz nueva lleva su propio ritmo.
-    const cortes = conDoblaje ? [] : corte.silences;
+    const cortes = conDoblaje
+      ? []
+      : plan.recortarExtremos
+        ? conExtremos(corte.silences, todos, result.duration)
+        : corte.silences;
     // Si el navegador no pudo leer el audio, manda la respuesta de «audio ilegible».
     const modoAudio = conDoblaje
       ? "doblaje"
@@ -304,7 +311,11 @@ function Bienvenida() {
         : plan.audioIlegible === "musica"
           ? "musica"
           : "quitar";
-    const total = Math.max(0, result.duration - (conDoblaje ? 0 : corte.silenceTotal));
+    const total = Math.max(
+      0,
+      result.duration -
+        (conDoblaje ? 0 : cortes.reduce((suma, tramo) => suma + (tramo.end - tramo.start), 0)),
+    );
     const avisos = [...plan.avisos];
     const cuesSub =
       plan.subtitulos.activo &&
@@ -344,6 +355,8 @@ function Bienvenida() {
         },
         formato: plan.formato,
         limpiarRuido: plan.limpiarRuido,
+        zoom: plan.zoom,
+        transiciones: plan.transiciones,
         musica: plan.musica?.estilo,
         bpm: plan.musica?.bpm,
         patron: plan.musica?.patron,
@@ -359,7 +372,8 @@ function Bienvenida() {
           tipo: salida.tipo,
           duracion: salida.duration,
           musica: salida.musica,
-          cortes: corte.silences.length,
+          cortes: cortes.length,
+          resumen: plan.resumen,
           aplicado: plan.aplicado,
           avisos,
         };

@@ -4,8 +4,23 @@ import { IDIOMA_POR_ID, idiomaEnTexto } from "@/lib/languages";
 
 const MINIMOS = { rapido: 0.3, normal: MIN_POR_DEFECTO, tranquilo: 0.8 };
 
+const CORTAR_MAS =
+  /(corta(r)? m[aá]s|m[aá]s r[aá]pido|m[aá]s cortes|sin pausas|agresiv|recorta(r)? m[aá]s|tik ?tok)/;
+const CORTAR_MENOS =
+  /(deja(r)? respirar|menos cortes|m[aá]s lento|tranquil|despacio|sin prisa|m[aá]s aire)/;
+const VAGO =
+  /^(que (quede|salga) (bien|bonito|chulo|guay)|hazlo (bien|bonito|chulo|guay)|mej[oó]ralo|arr[eé]glalo|como quieras|lo que sea|no s[eé]|no tengo claro|no me convence|dale un toque)([.,! ]*)$/;
+
+const ETIQUETA_SUB = { grandes: "grandes", discretos: "discretos", palabra: "palabra a palabra" };
+const ETIQUETA_POS = { abajo: "abajo", centro: "en el centro", arriba: "arriba" };
+const ETIQUETA_COLOR = { blanco: "en blanco", amarillo: "en amarillo", negro: "en negro" };
+
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+const seg = (valor) => `${String(valor).replace(".", ",")} s`;
+
 // Traduce el cuestionario (y lo que escribe la persona) en órdenes concretas para el montaje.
 // El texto manda sobre las respuestas, y lo que no se puede hacer sale en `avisos`.
+// Si el texto es ambiguo, `aclaracion` trae la pregunta exacta que hay que hacer antes de montar.
 export function interpretarPrompt(estilo = {}) {
   const {
     texto = "",
@@ -25,36 +40,109 @@ export function interpretarPrompt(estilo = {}) {
     energia = "decide",
     ritmo = "normal",
     tono = "cercano",
+    arreglos = [],
+    cuantoCortar = "decide",
+    estiloVisual = "decide",
+    extras = [],
+    aclaracion = "",
   } = estilo;
 
-  const t = (texto || "").toLowerCase();
+  const t = (texto || "").toLowerCase().trim();
+  const tieneArreglo = (id) => lista(arreglos).includes(id);
+  const tieneExtra = (id) => lista(extras).includes(id);
+
   const aplicado = [];
   const avisos = [];
 
-  // El ritmo decide cuánto silencio hace falta para cortar.
+  // ---- Qué se corta ----
+  let sinCortes = false;
+  let recortarExtremos = tieneArreglo("extremos");
   let ritmoFinal = ritmo;
   let minSilencio = MINIMOS[ritmo] ?? MIN_POR_DEFECTO;
-  if (/(corta m[aá]s|m[aá]s r[aá]pido|m[aá]s cortes|sin pausas|agresiv|recorta)/.test(t)) {
+
+  if (tieneArreglo("silencios")) {
+    minSilencio = Math.min(minSilencio, 0.45);
+    avisos.push(
+      "Las muletillas solo se van cuando van entre pausas: las que están pegadas a la voz se quedan.",
+    );
+  }
+  if (tieneArreglo("tiktok")) {
     ritmoFinal = "rapido";
     minSilencio = 0.25;
-    aplicado.push("cortes más agresivos");
-  } else if (/(deja respirar|menos cortes|m[aá]s lento|tranquil|despacio|sin prisa|m[aá]s aire)/.test(t)) {
+    aplicado.push("cortes rápidos tipo TikTok");
+  } else if (tieneArreglo("pausas")) {
+    minSilencio = 0.7;
+  }
+
+  if (cuantoCortar === "nada") {
+    sinCortes = true;
+  } else if (cuantoCortar === "poco") {
     ritmoFinal = "tranquilo";
-    minSilencio = 0.85;
-    aplicado.push("más aire entre frases");
+    minSilencio = Math.max(minSilencio, 0.85);
+  } else if (cuantoCortar === "agresivo") {
+    ritmoFinal = "rapido";
+    minSilencio = 0.22;
   }
 
   // Duración: fuera todo el silencio posible o un objetivo concreto.
   let objetivo = null;
   if (duracion === "todo") {
+    sinCortes = false;
     minSilencio = Math.min(minSilencio, 0.22);
     aplicado.push("todo el silencio fuera");
   } else if (duracion !== "decide" && Number(duracion) > 0) {
     objetivo = Number(duracion);
   }
 
-  // Audio: la voz, solo música, la voz con música por debajo o silencio.
+  // «Dejar el vídeo tal cual» es lo más explícito de todo el cuestionario.
+  if (tieneArreglo("tal_cual")) sinCortes = true;
+
+  // Lo escrito manda sobre las respuestas, salvo que venga de resolver una aclaración.
+  const pidioCortar = CORTAR_MAS.test(t);
+  const pidioAire = CORTAR_MENOS.test(t);
+  if (!aclaracion && pidioCortar && !pidioAire) {
+    ritmoFinal = "rapido";
+    minSilencio = 0.25;
+    sinCortes = false;
+    aplicado.push("cortes más agresivos");
+  } else if (!aclaracion && pidioAire && !pidioCortar) {
+    ritmoFinal = "tranquilo";
+    minSilencio = 0.85;
+    sinCortes = false;
+    aplicado.push("más aire entre frases");
+  }
+  if (/(corta el principio|corta el final|quita el principio|quita el final|recorta el principio|recorta el final)/.test(t)) {
+    recortarExtremos = true;
+    sinCortes = false;
+    aplicado.push("recorte del principio y del final");
+  }
+
+  // La respuesta a la aclaración resuelve el empate y manda.
+  if (aclaracion === "rapido") {
+    ritmoFinal = "rapido";
+    minSilencio = 0.25;
+    sinCortes = false;
+    aplicado.push("cortes más agresivos");
+  } else if (aclaracion === "tranquilo") {
+    ritmoFinal = "tranquilo";
+    minSilencio = 0.85;
+    sinCortes = false;
+    aplicado.push("más aire entre frases");
+  } else if (aclaracion === "silencios") {
+    sinCortes = false;
+  } else if (aclaracion === "nada") {
+    sinCortes = true;
+  } else if (aclaracion === "audio") {
+    sinCortes = true;
+  }
+
+  // ---- Audio ----
   let audioFinal = audio === "decide" ? "original" : audio;
+  let limpiarRuido = ruido === "decide" ? true : ruido === "limpiar";
+  if (tieneArreglo("tal_cual") || aclaracion === "audio") {
+    audioFinal = "original";
+    limpiarRuido = true;
+  }
   if (/(sin m[uú]sica|quita la m[uú]sica|nada de m[uú]sica)/.test(t) && (audioFinal === "musica" || audioFinal === "mezcla")) {
     audioFinal = "original";
     aplicado.push("sin música");
@@ -69,16 +157,13 @@ export function interpretarPrompt(estilo = {}) {
     audioFinal = "musica";
     aplicado.push("solo música");
   }
+  if (/(limpia|quita el ruido|ruido de fondo|sin ruido)/.test(t)) limpiarRuido = true;
+  if (/(deja el ruido|no toques el audio)/.test(t)) limpiarRuido = false;
 
   const quiereMusica =
     audioFinal === "musica" ||
     audioFinal === "mezcla" ||
     /(pon m[uú]sica|con m[uú]sica|a[ñn]ade m[uú]sica|solo m[uú]sica|m[uú]sica de fondo)/.test(t);
-
-  // Ruido de fondo.
-  let limpiarRuido = ruido === "decide" ? true : ruido === "limpiar";
-  if (/(limpia|quita el ruido|ruido de fondo|sin ruido)/.test(t)) limpiarRuido = true;
-  if (/(deja el ruido|no toques el audio|tal cual)/.test(t)) limpiarRuido = false;
 
   // Doblaje: se sustituye la voz por una traducción sintética.
   const idiomaEscrito = idiomaEnTexto(texto);
@@ -98,7 +183,7 @@ export function interpretarPrompt(estilo = {}) {
     aplicado.push("audio más limpio");
   }
 
-  // Subtítulos: se queman en el vídeo. Con doblaje van en el idioma de la voz nueva.
+  // ---- Subtítulos ----
   let subs = subtitulos === "si";
   if (/sin subt[ií]tulos/.test(t)) subs = false;
   else if (/subt[ií]tul/.test(t)) subs = true;
@@ -106,12 +191,19 @@ export function interpretarPrompt(estilo = {}) {
   let idiomaFinal = idioma === "decide" ? "video" : idioma;
   if (doblajeActivo) idiomaFinal = idiomaDoblar;
   else if (subs && idiomaEscrito) idiomaFinal = idiomaEscrito.id;
-  const estiloSubFinal = estiloSub === "decide" ? "grandes" : estiloSub;
-  const posicionFinal = posicionSub === "decide" ? "abajo" : posicionSub;
+
+  const quiereTextoGrande = tieneExtra("texto");
+  const estiloSubFinal =
+    estiloSub === "decide"
+      ? quiereTextoGrande || estiloVisual !== "profesional"
+        ? "grandes"
+        : "discretos"
+      : estiloSub;
+  const posicionFinal = posicionSub === "decide" ? (quiereTextoGrande ? "centro" : "abajo") : posicionSub;
   const colorFinal = colorSub === "decide" ? "blanco" : colorSub;
   const fondoFinal = fondoSub === "decide" ? "si" : fondoSub;
 
-  // Formato de salida.
+  // ---- Formato ----
   let formatoFinal = formato === "decide" ? "original" : formato;
   if (/(vertical|tiktok|reels|stories|9:16)/.test(t)) formatoFinal = "vertical";
   else if (/(horizontal|youtube|16:9)/.test(t)) formatoFinal = "horizontal";
@@ -121,28 +213,112 @@ export function interpretarPrompt(estilo = {}) {
   // Qué hacer cuando el navegador no puede leer el audio del archivo.
   const audioIlegibleFinal = audioIlegible === "decide" ? "silencio" : audioIlegible;
 
-  // Música y energía.
+  // ---- Estilo visual y extras ----
+  let tonoFinal = tono;
+  if (estiloVisual === "divertido") tonoFinal = "divertido";
+  else if (estiloVisual === "profesional" || estiloVisual === "dramatico") tonoFinal = "profesional";
+
+  const zoom = tieneExtra("zoom") && estiloVisual !== "natural";
+  const transiciones = tieneExtra("trans") && estiloVisual !== "natural";
+  const textoGrande = quiereTextoGrande && subs;
+  if (quiereTextoGrande && !subs) {
+    avisos.push(
+      "El texto grande en pantalla se hace con los subtítulos y no los has pedido: esta versión sale sin texto.",
+    );
+  }
+
+  // ---- Música ----
   const conMusica = doblajeActivo ? quiereMusica : audioFinal === "musica" || audioFinal === "mezcla";
-  const musica = conMusica ? elegirMusica({ texto, tono, ritmo: ritmoFinal, energia }) : null;
+  const musica = conMusica ? elegirMusica({ texto, tono: tonoFinal, ritmo: ritmoFinal, energia }) : null;
   if (musica) aplicado.push(`música ${musica.estilo.toLowerCase()}`);
 
-  if (/(zoom|transici|efecto|filtro|sticker|emoji|animaci)/.test(t)) {
-    avisos.push("Los zooms, transiciones y efectos no están disponibles en el montaje automático.");
+  if (/(filtro|sticker|emoji|animaci)/.test(t)) {
+    avisos.push("Los filtros, stickers y animaciones no entran en el montaje automático.");
   }
   if (/(voz en off|narraci|locuci)/.test(t)) {
     avisos.push("La voz en off no se genera: el audio es el de tu vídeo.");
-  }
-  if (/(corta el principio|corta el final|quita el principio|quita el final)/.test(t)) {
-    avisos.push("El corte del principio y del final todavía se hace a mano: aquí solo quitamos silencios.");
   }
   if (doblajeActivo) {
     avisos.push("La voz doblada es sintética, no la tuya, y la boca no queda sincronizada.");
   }
 
+  // ---- Resumen en palabras claras, lo que se le enseña antes de montar ----
+  const idiomaTexto = (id) =>
+    id === "video" ? "el idioma del vídeo" : IDIOMA_POR_ID[id]?.label || id;
+
+  const resumen = [];
+  if (doblajeActivo) {
+    resumen.push("Sin cortes de silencio: la voz nueva lleva su propio ritmo");
+  } else if (sinCortes) {
+    resumen.push("No corto nada: el vídeo va como está");
+  } else {
+    resumen.push(`Quito los silencios de más de ${seg(minSilencio)}`);
+    if (recortarExtremos) resumen.push("Recorto el principio y el final");
+  }
+
+  if (doblajeActivo) {
+    resumen.push(
+      `Voz doblada al ${(IDIOMA_POR_ID[idiomaDoblar]?.label || idiomaDoblar).toLowerCase()}${
+        quiereMusica ? ", con música por debajo" : ""
+      }`,
+    );
+  } else if (audioFinal === "original") {
+    resumen.push(limpiarRuido ? "Tu voz, con el fondo más limpio" : "Tu voz original, tal cual");
+  } else if (audioFinal === "mezcla") {
+    resumen.push("Tu voz con música de fondo por debajo");
+  } else if (audioFinal === "musica") {
+    resumen.push("Solo música, sin tu voz");
+  } else {
+    resumen.push("Sin audio");
+  }
+
+  if (subs) {
+    resumen.push(
+      `Subtítulos en ${idiomaTexto(idiomaFinal)}: ${ETIQUETA_SUB[estiloSubFinal]}, ${
+        ETIQUETA_POS[posicionFinal]
+      }, ${ETIQUETA_COLOR[colorFinal]}${fondoFinal === "si" ? " con fondo" : " sin fondo"}`,
+    );
+  } else {
+    resumen.push("Sin subtítulos");
+  }
+
+  if (musica) resumen.push(`Música ${musica.estilo.toLowerCase()} a ${musica.bpm} ppm`);
+  if (formatoFinal === "vertical") resumen.push("Encuadre vertical 9:16");
+  else if (formatoFinal === "horizontal") resumen.push("Encuadre horizontal 16:9");
+  else resumen.push("El encuadre del original");
+  if (zoom) resumen.push("Zoom suave en los cortes");
+  if (transiciones) resumen.push("Transiciones suaves entre cortes");
+  if (textoGrande) resumen.push("Texto grande en pantalla");
+
+  // ---- ¿Hay que preguntar antes de tocar nada? ----
+  let aclaracionPendiente = null;
+  if (!aclaracion) {
+    if (pidioCortar && pidioAire) {
+      aclaracionPendiente = {
+        campo: "ritmo",
+        pregunta: "No sé si quieres cortar más o dejar respirar. ¿Cuál de las dos?",
+        opciones: [
+          { id: "rapido", label: "Cortar más" },
+          { id: "tranquilo", label: "Dejar respirar" },
+        ],
+      };
+    } else if (t && VAGO.test(t)) {
+      aclaracionPendiente = {
+        campo: "prioridad",
+        pregunta: `Con «${texto.trim()}» no me queda claro qué toco. ¿Qué miro primero?`,
+        opciones: [
+          { id: "silencios", label: "Quitar silencios" },
+          { id: "audio", label: "Solo mejorar el audio" },
+          { id: "nada", label: "No tocar nada" },
+        ],
+      };
+    }
+  }
+
   return {
     audio: audioFinal,
     ritmo: ritmoFinal,
-    tono,
+    tono: tonoFinal,
     minSilencio,
     objetivo,
     limpiarRuido,
@@ -158,6 +334,13 @@ export function interpretarPrompt(estilo = {}) {
     },
     audioIlegible: audioIlegibleFinal,
     musica,
+    sinCortes,
+    recortarExtremos: sinCortes ? false : recortarExtremos,
+    zoom,
+    transiciones,
+    textoGrande,
+    resumen,
+    aclaracion: aclaracionPendiente,
     aplicado,
     avisos,
   };

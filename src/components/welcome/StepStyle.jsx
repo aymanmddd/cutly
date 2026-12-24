@@ -2,101 +2,30 @@ import { useEffect, useMemo, useState } from "react";
 import { interpretarPrompt } from "@/lib/prompt";
 import { IDIOMAS } from "@/lib/languages";
 import PreguntaGrupo from "@/components/welcome/PreguntaGrupo";
-
-const DECIDE = { id: "decide", label: "Que decida Cutly" };
-
-const AUDIO = [
-  { id: "original", label: "Mantener la voz" },
-  { id: "mezcla", label: "Voz + música de fondo" },
-  { id: "musica", label: "Solo música" },
-  { id: "quitar", label: "Sin audio" },
-  DECIDE,
-];
-
-const DOBLAJE = [
-  { id: "si", label: "Sí, traducir" },
-  { id: "no", label: "No" },
-  DECIDE,
-];
-
-const RUIDO = [
-  { id: "limpiar", label: "Limpiarlo" },
-  { id: "dejar", label: "Dejarlo tal cual" },
-  DECIDE,
-];
-
-const ILEGIBLE = [
-  { id: "silencio", label: "Montarlo en silencio" },
-  { id: "musica", label: "Poner música" },
-  DECIDE,
-];
-
-const SUBTITULOS = [
-  { id: "si", label: "Sí" },
-  { id: "no", label: "No" },
-  DECIDE,
-];
-
-const ESTILO_SUB = [
-  { id: "grandes", label: "Grandes y llamativos" },
-  { id: "discretos", label: "Discretos" },
-  { id: "palabra", label: "Palabra a palabra" },
-  DECIDE,
-];
-
-const POSICION_SUB = [
-  { id: "abajo", label: "Abajo" },
-  { id: "centro", label: "En el centro" },
-  { id: "arriba", label: "Arriba" },
-  DECIDE,
-];
-
-const COLOR_SUB = [
-  { id: "blanco", label: "Blanco" },
-  { id: "amarillo", label: "Amarillo" },
-  { id: "negro", label: "Negro" },
-  DECIDE,
-];
-
-const FONDO_SUB = [
-  { id: "si", label: "Con fondo" },
-  { id: "no", label: "Sin fondo" },
-  DECIDE,
-];
-
-const FORMATO = [
-  { id: "vertical", label: "Vertical (TikTok y Reels)" },
-  { id: "horizontal", label: "Horizontal (YouTube)" },
-  { id: "original", label: "El del original" },
-  DECIDE,
-];
-
-const DURACION = [
-  { id: "todo", label: "Quitar todo el silencio" },
-  { id: "15", label: "Unos 15 s" },
-  { id: "30", label: "Unos 30 s" },
-  { id: "60", label: "Unos 60 s" },
-  DECIDE,
-];
-
-const ENERGIA = [
-  { id: "tranquilo", label: "Tranquila" },
-  { id: "animado", label: "Animada" },
-  { id: "epico", label: "Épica" },
-  DECIDE,
-];
-
-const RITMO = [
-  { id: "rapido", label: "Rápido, con cortes" },
-  { id: "normal", label: "Normal" },
-  { id: "tranquilo", label: "Tranquilo" },
-];
-
-const TONO = [
-  { id: "cercano", label: "Cercano" },
-  { id: "profesional", label: "Profesional" },
-  { id: "divertido", label: "Divertido" },
-];
+import AclaracionPrompt from "@/components/welcome/AclaracionPrompt";
+import ResumenMontaje from "@/components/welcome/ResumenMontaje";
+import {
+  ARREGLOS,
+  ARREGLOS_EXCLUSIVOS,
+  AUDIO,
+  COLOR_SUB,
+  CUANTO_CORTAR,
+  DOBLAJE,
+  DURACION,
+  ENERGIA,
+  ESTILO_SUB,
+  ESTILO_VISUAL,
+  EXTRAS,
+  EXTRAS_EXCLUSIVOS,
+  FONDO_SUB,
+  FORMATO,
+  ILEGIBLE,
+  POSICION_SUB,
+  RITMO,
+  RUIDO,
+  SUBTITULOS,
+  TONO,
+} from "@/components/welcome/opcionesEstilo";
 
 export default function StepStyle({
   inicial,
@@ -110,13 +39,39 @@ export default function StepStyle({
   onSubtitulos,
 }) {
   const [estilo, setEstilo] = useState(inicial);
+  const [revisando, setRevisando] = useState(false);
   const plan = useMemo(() => interpretarPrompt(estilo), [estilo]);
 
-  const cambiar = (campo) => (valor) => setEstilo((actual) => ({ ...actual, [campo]: valor }));
+  const cambiar = (campo) => (valor) =>
+    setEstilo((actual) => {
+      // Al reescribir el texto se olvida la aclaración anterior: vuelve a leerse entero.
+      if (campo === "texto") return { ...actual, texto: valor, aclaracion: "" };
+      return { ...actual, [campo]: valor };
+    });
+
+  // Para las preguntas de varias respuestas: los exclusivos apagan el resto.
+  const alternar = (campo, exclusivos) => (id) =>
+    setEstilo((actual) => {
+      const elegidos = Array.isArray(actual[campo]) ? actual[campo] : [];
+      if (exclusivos.includes(id)) {
+        return { ...actual, [campo]: elegidos.includes(id) ? [] : [id] };
+      }
+      const resto = elegidos.filter((valor) => !exclusivos.includes(valor));
+      return {
+        ...actual,
+        [campo]: resto.includes(id) ? resto.filter((valor) => valor !== id) : [...resto, id],
+      };
+    });
+
   const idiomaDoblar = estilo.idiomaDoblaje === "decide" ? "es" : estilo.idiomaDoblaje;
   const idiomaSubs = estilo.idioma === "decide" ? "video" : estilo.idioma;
   const preparandoVoz = puedeDoblar && estilo.doblaje === "si" && doblaje?.estado === "preparando";
   const preparandoSubs = puedeDoblar && estilo.subtitulos === "si" && subtitulosPrep?.estado === "preparando";
+  const preparando = preparandoVoz
+    ? "Preparando la voz…"
+    : preparandoSubs
+      ? "Preparando los subtítulos…"
+      : "";
   const conMusica = Boolean(plan.musica);
 
   useEffect(() => {
@@ -126,6 +81,18 @@ export default function StepStyle({
   useEffect(() => {
     if (puedeDoblar && estilo.subtitulos === "si") onSubtitulos(idiomaSubs);
   }, [estilo.subtitulos, idiomaSubs, puedeDoblar]);
+
+  if (revisando) {
+    return (
+      <ResumenMontaje
+        plan={plan}
+        trabajando={trabajando}
+        preparando={preparando}
+        onMontar={() => onListo(estilo)}
+        onCorregir={() => setRevisando(false)}
+      />
+    );
+  }
 
   return (
     <div>
@@ -211,6 +178,38 @@ export default function StepStyle({
           opciones={ILEGIBLE}
           valor={estilo.audioIlegible}
           onElegir={cambiar("audioIlegible")}
+        />
+
+        <PreguntaGrupo
+          titulo="Qué arreglos quieres"
+          ayuda="Puedes elegir varios."
+          opciones={ARREGLOS}
+          valor={estilo.arreglos}
+          onElegir={alternar("arreglos", ARREGLOS_EXCLUSIVOS)}
+          multiple
+        />
+
+        <PreguntaGrupo
+          titulo="Cuánto cortar"
+          opciones={CUANTO_CORTAR}
+          valor={estilo.cuantoCortar}
+          onElegir={cambiar("cuantoCortar")}
+        />
+
+        <PreguntaGrupo
+          titulo="El estilo visual"
+          opciones={ESTILO_VISUAL}
+          valor={estilo.estiloVisual}
+          onElegir={cambiar("estiloVisual")}
+        />
+
+        <PreguntaGrupo
+          titulo="Extras"
+          ayuda="Puedes elegir varios."
+          opciones={EXTRAS}
+          valor={estilo.extras}
+          onElegir={alternar("extras", EXTRAS_EXCLUSIVOS)}
+          multiple
         />
 
         <PreguntaGrupo
@@ -348,6 +347,8 @@ export default function StepStyle({
           />
         </div>
 
+        <AclaracionPrompt aclaracion={plan.aclaracion} onResponder={cambiar("aclaracion")} />
+
         {plan.musica && (
           <div className="rounded-2xl bg-flame/10 px-3.5 py-3">
             <p className="text-[12.5px] font-extrabold text-flame">
@@ -356,37 +357,22 @@ export default function StepStyle({
             <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">{plan.musica.nota}.</p>
           </div>
         )}
-
-        {(plan.aplicado.length > 0 || plan.avisos.length > 0) && (
-          <div className="rounded-2xl bg-ink/[0.06] px-3.5 py-3">
-            {plan.aplicado.length > 0 && (
-              <p className="text-[12px] font-extrabold leading-snug text-ink">
-                Se aplicará: {plan.aplicado.join(" · ")}
-              </p>
-            )}
-            {plan.avisos.map((aviso) => (
-              <p key={aviso} className="mt-1 text-[11.5px] leading-snug text-flame">
-                {aviso}
-              </p>
-            ))}
-          </div>
-        )}
       </div>
 
       <button
         type="button"
-        disabled={trabajando || preparandoVoz || preparandoSubs}
-        onClick={() => onListo(estilo)}
+        disabled={trabajando || Boolean(preparando) || Boolean(plan.aclaracion)}
+        onClick={() => setRevisando(true)}
         className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99] disabled:opacity-70"
       >
-        {preparandoVoz
-          ? "Preparando la voz…"
-          : preparandoSubs
-            ? "Preparando los subtítulos…"
-            : trabajando
-              ? "Comprobando…"
-              : "Montar mi vídeo"}
+        {preparando || (trabajando ? "Comprobando…" : "Ver lo que voy a hacer")}
       </button>
+
+      {plan.aclaracion && (
+        <p className="mt-2 text-center text-[11.5px] font-bold text-ink-soft">
+          Contéstame la duda de arriba (o reescribe el texto) y seguimos.
+        </p>
+      )}
 
       <button
         type="button"

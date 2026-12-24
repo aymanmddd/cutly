@@ -20,6 +20,11 @@ export const ESTILO_POR_DEFECTO = {
   energia: "decide",
   ritmo: "normal",
   tono: "cercano",
+  arreglos: [],
+  cuantoCortar: "decide",
+  estiloVisual: "decide",
+  extras: [],
+  aclaracion: "",
   texto: "",
 };
 

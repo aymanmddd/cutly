@@ -1,5 +1,6 @@
 import { Download, SlidersHorizontal } from "lucide-react";
 import VersionBar from "@/components/welcome/VersionBar";
+import CambiosVersion from "@/components/welcome/CambiosVersion";
 import { formatClock } from "@/lib/videoAnalysis";
 
 function extension(tipo) {
@@ -127,12 +128,10 @@ export default function StepFinish({
         />
       </div>
 
-      {montaje.aplicado?.length > 0 && (
-        <p className="mt-3 rounded-2xl bg-ink/[0.06] px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
-          Aplicado de tu texto: <span className="font-extrabold text-ink">{montaje.aplicado.join(" · ")}</span>
-          {typeof montaje.cortes === "number" ? ` · ${montaje.cortes} cortes` : ""}
-        </p>
-      )}
+      <CambiosVersion
+        actual={montaje.resumen || []}
+        anterior={versiones[activa - 1]?.resumen || null}
+      />
 
       {montaje.avisos?.map((aviso) => (
         <p

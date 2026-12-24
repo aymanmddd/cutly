@@ -1,11 +1,13 @@
-export default function PreguntaGrupo({ titulo, ayuda, opciones, valor, onElegir }) {
+export default function PreguntaGrupo({ titulo, ayuda, opciones, valor, onElegir, multiple = false }) {
+  const activos = multiple ? (Array.isArray(valor) ? valor : []) : [];
+
   return (
     <div>
       <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">{titulo}</p>
       {ayuda && <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">{ayuda}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         {opciones.map((opcion) => {
-          const activo = valor === opcion.id;
+          const activo = multiple ? activos.includes(opcion.id) : valor === opcion.id;
           return (
             <button
               key={opcion.id}

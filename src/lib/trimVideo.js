@@ -156,10 +156,34 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
 
         const cues = opciones.subtitulos || [];
 
-        const pintar = () => {
+        const pintar = (tramo) => {
           if (video.readyState < 2) return;
           try {
-            pincel.drawImage(video, xDibujo, yDibujo, anchoDibujo, altoDibujo);
+            // Zoom suave: el encuadre se acerca poco a poco dentro de cada tramo.
+            let zoom = 1;
+            if (opciones.zoom) {
+              const largo = Math.max(0.2, tramo.end - tramo.start);
+              const avance = Math.min(1, Math.max(0, (video.currentTime - tramo.start) / largo));
+              zoom = 1 + 0.06 * avance;
+            }
+            const ancho = anchoDibujo * zoom;
+            const alto = altoDibujo * zoom;
+            pincel.drawImage(
+              video,
+              xDibujo - (ancho - anchoDibujo) / 2,
+              yDibujo - (alto - altoDibujo) / 2,
+              ancho,
+              alto,
+            );
+            // Transición: un fundido corto desde negro al empezar cada tramo.
+            if (opciones.transiciones) {
+              const entrada = Math.min(0.16, (tramo.end - tramo.start) / 3);
+              const dentro = video.currentTime - tramo.start;
+              if (dentro < entrada) {
+                pincel.fillStyle = `rgba(0,0,0,${Math.max(0, 1 - dentro / entrada)})`;
+                pincel.fillRect(0, 0, canvas.width, canvas.height);
+              }
+            }
             if (cues.length) {
               const ahora = video.currentTime;
               const cue = cues.find((linea) => ahora >= linea.start && ahora <= linea.end);
@@ -213,7 +237,7 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
           }
           await new Promise((listo) => {
             const fotograma = () => {
-              pintar();
+              pintar(tramo);
               if (video.currentTime >= tramo.end - 0.02 || video.ended) {
                 video.pause();
                 listo();

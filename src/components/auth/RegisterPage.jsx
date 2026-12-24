@@ -40,6 +40,8 @@ const isAlreadyVerified = (err) => err?.status === 400 && /already verified/i.te
  */
 export function RegisterPage() {
   const returnTo = safeReturnTo();
+  // Quien acaba de crear la cuenta no vuelve a la portada: entra directo a su primer vídeo.
+  const destino = returnTo === "/" ? "/bienvenida" : returnTo;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -106,7 +108,7 @@ export function RegisterPage() {
         setBusy(false);
         return;
       }
-      window.location.href = returnTo;
+      window.location.href = destino;
     } catch (err) {
       // Verified server-side but the answer never arrived: the code is spent and
       // there is no token, so the only way forward is a normal sign-in.
@@ -129,7 +131,7 @@ export function RegisterPage() {
   }
 
   // The account is verified; the second sign-in step replaces the whole page and finishes signing in.
-  if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={returnTo} /></MfaScreen>;
+  if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={destino} /></MfaScreen>;
 
   if (step === "access_requested") {
     return (
@@ -158,7 +160,7 @@ export function RegisterPage() {
     return (
       <AuthLayout icon={UserPlus} title="Email verified" subtitle="Your account is ready">
         <BreachedPasswordNote />
-        <Button className="h-12 w-full font-medium" onClick={() => { window.location.href = returnTo; }}>
+        <Button className="h-12 w-full font-medium" onClick={() => { window.location.href = destino; }}>
           Continue
         </Button>
       </AuthLayout>
@@ -200,7 +202,7 @@ export function RegisterPage() {
 
   return (
     <AuthLayout icon={UserPlus} title="Create your account" subtitle="Sign up to get started">
-      <GoogleButton returnTo={returnTo} onError={setError} />
+      <GoogleButton returnTo={destino} onError={setError} />
       <OrDivider />
       <AuthError>{error}</AuthError>
       <form onSubmit={register} className="space-y-4">

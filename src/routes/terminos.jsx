@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import LegalLayout, { Seccion } from "@/components/legal/LegalLayout";
-import Faltante from "@/components/legal/Faltante";
 import { metaFor } from "@/lib/site";
 
 export const Route = createFileRoute("/terminos")({
@@ -23,10 +22,14 @@ function Terminos() {
     >
       <Seccion titulo="Quién vende">
         <p>
-          El vendedor es <Faltante>razón social</Faltante>, <Faltante>forma jurídica</Faltante>, con
-          domicilio en <Faltante>dirección completa</Faltante> e identificación fiscal{" "}
-          <Faltante>SIRET o NIF</Faltante>. Puedes escribirnos a{" "}
-          <Faltante>email de contacto</Faltante>.
+          El vendedor es Ayman El Mehdaouy El Hardouzi, persona física, con NIF 03953625V y
+          domicilio en Calle Diego de Almagro n.º 9, 45100 Sonseca (Toledo), España. Puedes
+          escribirnos a aymanmddd@gmail.com o llamar al 641 316 203.
+        </p>
+        <p>
+          Estas condiciones se aplican a la contratación del servicio Cutly y se ajustan al texto
+          refundido de la Ley General para la Defensa de los Consumidores y Usuarios (TRLGDCU) y a
+          la Ley 34/2002 (LSSI-CE).
         </p>
       </Seccion>
 
@@ -80,9 +83,11 @@ function Terminos() {
 
       <Seccion titulo="Desistimiento y garantía de 30 días">
         <p>
-          Tienes 14 días de desistimiento legal desde la compra. Al empezar a usar el servicio
-          aceptas que empecemos de inmediato, y en ese caso el desistimiento se agota al usar el
-          primer montaje.
+          Tienes 14 días naturales desde la compra para desistir, según los artículos 102 y
+          siguientes del TRLGDCU. Al contratar aceptas que empecemos de inmediato; como el servicio
+          es contenido digital que se ejecuta al momento, al usarlo pierdes ese derecho, tal como
+          prevé el artículo 103.m del TRLGDCU. Si no lo has usado, basta con escribirnos dentro de
+          esos 14 días y te devolvemos el importe.
         </p>
         <p>
           Además, y por encima de la ley, tienes 30 días de garantía: si en 30 días no te sirve,
@@ -110,21 +115,23 @@ function Terminos() {
         </p>
       </Seccion>
 
-      <Seccion titulo="Atención al cliente y mediación">
+      <Seccion titulo="Atención al cliente y reclamaciones">
         <p>
-          Para cualquier problema, escríbenos a <Faltante>email de contacto</Faltante> y te contesta
-          una persona.
+          Para cualquier problema, escríbenos a aymanmddd@gmail.com y te contesta una persona.
+          Respondemos en un plazo máximo de un mes.
         </p>
         <p>
-          Si no llegamos a un acuerdo, puedes acudir al servicio de mediación de consumo{" "}
-          <Faltante>mediador de consumo y datos</Faltante>.
+          Si no llegamos a un acuerdo, tienes derecho a la hoja de reclamaciones y puedes presentar
+          tu reclamación ante los servicios de consumo de tu comunidad autónoma o de tu
+          ayuntamiento, sin perjuicio de acudir a los tribunales.
         </p>
       </Seccion>
 
-      <Seccion titulo="Ley aplicable">
+      <Seccion titulo="Ley aplicable y resolución de conflictos">
         <p>
-          Estas condiciones se rigen por el derecho francés. Si hay un conflicto, la ley que te
-          protege como consumidor sigue siendo la de tu país de residencia.
+          Estas condiciones se rigen por la legislación española. Si actúas como consumidor, la ley
+          que te protege sigue siendo la de tu país de residencia y puedes reclamar ante los
+          juzgados de tu domicilio.
         </p>
       </Seccion>
     </LegalLayout>

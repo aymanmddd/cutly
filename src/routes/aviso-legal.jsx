@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import LegalLayout, { Seccion } from "@/components/legal/LegalLayout";
-import Faltante from "@/components/legal/Faltante";
 import { metaFor } from "@/lib/site";
 
 export const Route = createFileRoute("/aviso-legal")({
@@ -23,25 +22,26 @@ function AvisoLegal() {
     >
       <Seccion titulo="Titular del sitio">
         <p>
-          Cutly lo opera <Faltante>razón social</Faltante>, <Faltante>forma jurídica</Faltante>, con
-          domicilio en <Faltante>dirección completa</Faltante>.
+          En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la
+          información y de comercio electrónico (LSSI-CE), estos son los datos del titular:
         </p>
         <p>
-          Identificación fiscal: <Faltante>SIRET o NIF</Faltante>. Inscripción:{" "}
-          <Faltante>registro y ciudad</Faltante>. Capital social: <Faltante>importe</Faltante>.
+          Titular: Ayman El Mehdaouy El Hardouzi, persona física, con NIF 03953625V y domicilio en
+          Calle Diego de Almagro n.º 9, 45100 Sonseca (Toledo), España.
         </p>
         <p>
-          Contacto: <Faltante>email de contacto</Faltante>. Teléfono: <Faltante>teléfono</Faltante>.
+          Contacto: aymanmddd@gmail.com. Teléfono: 641 316 203.
         </p>
         <p>
-          Responsable de la publicación: <Faltante>nombre y apellidos</Faltante>.
+          Al tratarse de una persona física que actúa en nombre propio, no hay razón social, forma
+          societaria, capital social ni inscripción en el Registro Mercantil.
         </p>
       </Seccion>
 
       <Seccion titulo="Alojamiento">
         <p>
-          El sitio se aloja en <Faltante>proveedor de alojamiento</Faltante>, con domicilio en{" "}
-          <Faltante>domicilio del proveedor</Faltante>.
+          El sitio se aloja en Base44, proveedor de alojamiento y de infraestructura de la
+          aplicación.
         </p>
       </Seccion>
 
@@ -59,7 +59,7 @@ function AvisoLegal() {
 
       <Seccion titulo="Propiedad intelectual">
         <p>
-          Los textos, el diseño, el código y las marcas de Cutly nos pertenecen. No puedes
+          Los textos, el diseño, el código y las marcas de Cutly pertenecen a su titular. No puedes
           reproducirlos sin permiso.
         </p>
         <p>
@@ -78,14 +78,16 @@ function AvisoLegal() {
         </p>
       </Seccion>
 
-      <Seccion titulo="Ley aplicable">
+      <Seccion titulo="Ley aplicable y jurisdicción">
         <p>
-          Este aviso se rige por el derecho francés. Si hay un desacuerdo, intentamos resolverlo
-          hablando antes de ir a ningún sitio: escríbenos a <Faltante>email de contacto</Faltante>.
+          Este aviso se rige por la legislación española. Si hay un desacuerdo, intentamos
+          resolverlo hablando antes de ir a ningún sitio: escríbenos a aymanmddd@gmail.com.
         </p>
         <p>
-          Si no lo conseguimos, la disputa corresponde a los tribunales de{" "}
-          <Faltante>ciudad</Faltante>.
+          Si no lo conseguimos, y cuando quien reclama actúa como consumidor, puede acudir a los
+          juzgados y tribunales de su domicilio, conforme al artículo 90.2 del texto refundido de la
+          Ley General para la Defensa de los Consumidores y Usuarios (TRLGDCU). En los demás casos
+          son competentes los juzgados de Toledo.
         </p>
       </Seccion>
     </LegalLayout>

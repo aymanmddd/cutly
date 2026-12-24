@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import LegalLayout, { Seccion } from "@/components/legal/LegalLayout";
-import Faltante from "@/components/legal/Faltante";
 import { metaFor } from "@/lib/site";
 
 export const Route = createFileRoute("/privacidad")({
@@ -23,9 +22,14 @@ function Privacidad() {
     >
       <Seccion titulo="Quién trata tus datos">
         <p>
-          El responsable es <Faltante>razón social</Faltante>, con domicilio en{" "}
-          <Faltante>dirección completa</Faltante>. Para cualquier cosa relacionada con tus datos,
-          escribe a <Faltante>email de privacidad</Faltante>.
+          El responsable del tratamiento es Ayman El Mehdaouy El Hardouzi, persona física, con NIF
+          03953625V y domicilio en Calle Diego de Almagro n.º 9, 45100 Sonseca (Toledo), España.
+          Para cualquier cosa relacionada con tus datos, escribe a aymanmddd@gmail.com o llama al
+          641 316 203.
+        </p>
+        <p>
+          Tratamos tus datos conforme al Reglamento (UE) 2016/679 (RGPD) y a la Ley Orgánica
+          3/2018, de Protección de Datos Personales y garantía de los derechos digitales (LOPDGDD).
         </p>
       </Seccion>
 
@@ -52,14 +56,16 @@ function Privacidad() {
 
       <Seccion titulo="Para qué y con qué base legal">
         <p>
-          Para darte el servicio que contratas: la base es el contrato.
+          Para darte el servicio que contratas: la base es la ejecución del contrato (artículo 6.1.b
+          del RGPD).
         </p>
         <p>
-          Para cobrarte y emitir tu recibo: obligación legal y contrato.
+          Para cobrarte y emitir tu recibo: obligación legal y ejecución del contrato (artículo
+          6.1.b y 6.1.c del RGPD).
         </p>
         <p>
           Para avisarte de un pago rechazado o de una renovación: interés legítimo en que no pierdas
-          el acceso sin saberlo.
+          el acceso sin saberlo (artículo 6.1.f del RGPD).
         </p>
         <p>
           Para medir cómo se usa el sitio y mejorarlo: interés legítimo, con datos agregados.
@@ -68,33 +74,35 @@ function Privacidad() {
 
       <Seccion titulo="Cuánto tiempo los guardamos">
         <p>
-          Los datos de la cuenta, mientras la cuenta exista. Los recibos, el tiempo que exige la ley
-          fiscal. Los eventos de medición, un máximo de 14 meses.
+          Los datos de la cuenta, mientras la cuenta exista. Los recibos, el tiempo que exige la
+          ley fiscal. Los eventos de medición, un máximo de 14 meses.
         </p>
       </Seccion>
 
       <Seccion titulo="Quién los ve">
         <p>
-          El proveedor de pago para cobrar, el proveedor de alojamiento para servir el sitio y el
-          proveedor de envío para mandarte los correos. Todos trabajan por encargo nuestro y no
-          pueden usar tus datos para otra cosa.
+          El proveedor de pago para cobrar, el proveedor de alojamiento (Base44) para servir el
+          sitio y el proveedor de envío para mandarte los correos. Todos trabajan por encargo
+          nuestro y no pueden usar tus datos para otra cosa.
         </p>
         <p>No vendemos tus datos a nadie. Nunca.</p>
         <p>
-          Algunos de esos proveedores pueden tratar datos fuera de la Unión Europea, con las
-          garantías que exige la ley. Detalle: <Faltante>país y garantía aplicada</Faltante>.
+          Algunos de esos proveedores pueden tratar datos fuera del Espacio Económico Europeo. En
+          ese caso la transferencia se ampara en las garantías del artículo 46 del RGPD, como las
+          cláusulas contractuales tipo aprobadas por la Comisión Europea.
         </p>
       </Seccion>
 
       <Seccion titulo="Tus derechos">
         <p>
           Puedes pedir acceso a tus datos, corregirlos, borrarlos, oponerte a un uso, limitarlo o
-          llevártelos a otro sitio. Escríbenos a <Faltante>email de privacidad</Faltante> y
-          respondemos en un mes como máximo.
+          llevártelos a otro sitio. Escríbenos a aymanmddd@gmail.com y respondemos en un mes como
+          máximo.
         </p>
         <p>
-          Si no te convence nuestra respuesta, puedes reclamar ante la autoridad de protección de
-          datos que te corresponda: en Francia, la CNIL.
+          Si no te convence nuestra respuesta, puedes reclamar ante la Agencia Española de
+          Protección de Datos (AEPD), en la calle Jorge Juan 6, 28001 Madrid, o a través de
+          www.aepd.es.
         </p>
       </Seccion>
 
@@ -111,7 +119,10 @@ function Privacidad() {
       </Seccion>
 
       <Seccion titulo="Menores">
-        <p>Cutly no está pensado para menores de 15 años y no recogemos sus datos a sabiendas.</p>
+        <p>
+          Cutly no está pensado para menores de 14 años y no recogemos sus datos a sabiendas. Si
+          detectamos una cuenta de un menor de esa edad, la cerramos.
+        </p>
       </Seccion>
 
       <Seccion titulo="Cambios">

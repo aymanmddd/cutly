@@ -99,21 +99,11 @@ export function interpretarPrompt(estilo = {}) {
   let subs = subtitulos === "si";
   if (/sin subt[ií]tulos/.test(t)) subs = false;
   else if (/subt[ií]tul/.test(t)) subs = true;
-  const idiomaFinal = doblajeActivo
-    ? idiomaDoblar
-    : /ingl[eé]s|english/.test(t)
-      ? "en"
-      : /portugu[eé]s/.test(t)
-        ? "pt"
-        : idioma === "decide"
-          ? "es"
-          : idioma;
+  // Idioma de los subtítulos: independiente del doblaje. «video» = el del propio vídeo.
+  let idiomaFinal = idioma === "decide" ? "video" : idioma;
+  if (doblajeActivo) idiomaFinal = idiomaDoblar;
+  else if (subs && idiomaEscrito) idiomaFinal = idiomaEscrito.id;
   const estiloSubFinal = estiloSub === "decide" ? "grandes" : estiloSub;
-  if (subs) {
-    avisos.push(
-      "Los subtítulos todavía no se queman en el vídeo: guardo idioma y estilo, pero esta versión sale sin ellos.",
-    );
-  }
 
   // Formato de salida.
   let formatoFinal = formato === "decide" ? "original" : formato;

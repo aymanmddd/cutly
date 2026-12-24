@@ -78,32 +78,53 @@ export const claimVideo = createServerFn({ method: "POST" })
     return { allowed: true, source: "free", ...resumen(actualizada) };
   });
 
-// Doblaje: transcribe la voz, la traduce y genera una voz sintética en el idioma pedido.
-export const doblarVoz = createServerFn({ method: "POST" })
+// Lo que dice el vídeo. Sirve igual para doblar y para subtitular.
+export const transcribirVoz = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ fileUri: z.string().min(4).max(500), idioma: z.string().min(2).max(8) }))
+  .validator(z.object({ fileUri: z.string().min(4).max(500) }))
+  .handler(async ({ data, context }) => {
+    try {
+      const transcripcion = await context
+        .getBase44()
+        .asServiceRole.integrations.Core.TranscribeAudio({ audio_url: data.fileUri });
+      const texto = String(transcripcion || "").trim();
+      if (texto.length < 2) return { ok: false, error: "No hemos encontrado voz en este vídeo." };
+      return { ok: true, texto };
+    } catch {
+      return { ok: false, error: "No hemos podido transcribir la voz de este vídeo." };
+    }
+  });
+
+export const traducirTexto = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ texto: z.string().min(1).max(6000), idioma: z.string().min(2).max(8) }))
+  .handler(async ({ data, context }) => {
+    const idioma = IDIOMA_POR_ID[data.idioma];
+    if (!idioma) return { ok: false, error: "Ese idioma no está disponible." };
+    try {
+      const traducido = await context.getBase44().asServiceRole.integrations.Core.InvokeLLM({
+        prompt: `Eres traductor de vídeos. Traduce al ${idioma.label} el texto que va entre las marcas <<< >>>. Devuelve solo la traducción, sin comillas ni comentarios, manteniendo el tono natural de alguien hablando a cámara.\n<<<\n${data.texto}\n>>>`,
+      });
+      const texto = String(traducido || "").trim();
+      if (texto.length < 2) return { ok: false, error: `No hemos podido traducir al ${idioma.label.toLowerCase()}.` };
+      return { ok: true, texto };
+    } catch {
+      return { ok: false, error: `No hemos podido traducir al ${idioma.label.toLowerCase()}.` };
+    }
+  });
+
+export const generarVoz = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ texto: z.string().min(1).max(5000), idioma: z.string().min(2).max(8) }))
   .handler(async ({ data, context }) => {
     const idioma = IDIOMA_POR_ID[data.idioma];
     if (!idioma) return { ok: false, error: "Ese idioma no está disponible para doblar." };
-
-    const core = context.getBase44().asServiceRole.integrations.Core;
     try {
-      const transcripcion = await core.TranscribeAudio({ audio_url: data.fileUri });
-      const original = String(transcripcion || "").trim();
-      if (original.length < 2) {
-        return { ok: false, error: "No hemos encontrado voz en este vídeo, así que no hay nada que doblar." };
-      }
-
-      const traducido = await core.InvokeLLM({
-        prompt: `Eres traductor de vídeos. Traduce al ${idioma.label} el texto que va entre las marcas <<< >>>. Devuelve solo la traducción, sin comillas ni comentarios, manteniendo el tono natural de alguien hablando a cámara.\n<<<\n${original.slice(0, 5000)}\n>>>`,
-      });
-      const texto = String(traducido || "").trim();
-      if (texto.length < 2) return { ok: false, error: "No hemos podido traducir la voz de este vídeo." };
-
-      const voz = await core.GenerateSpeech({ text: texto.slice(0, 4500), language_code: idioma.id });
+      const voz = await context
+        .getBase44()
+        .asServiceRole.integrations.Core.GenerateSpeech({ text: data.texto, language_code: idioma.id });
       if (!voz?.url) return { ok: false, error: "No hemos podido generar la voz doblada." };
-
-      return { ok: true, url: voz.url, idioma: idioma.id, original: original.slice(0, 300), traducido: texto.slice(0, 300) };
+      return { ok: true, url: voz.url };
     } catch {
       return { ok: false, error: "El doblaje ha fallado. Vuelve a intentarlo en un momento." };
     }

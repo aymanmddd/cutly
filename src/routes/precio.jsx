@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import Wordmark from "@/components/landing/Wordmark";
 import PlanPicker from "@/components/paywall/PlanPicker";
 import CardForm from "@/components/paywall/CardForm";
@@ -105,6 +105,16 @@ function Precio() {
         <div className="mt-3">
           <CardForm plan={plan} />
         </div>
+
+        <p className="mt-3 text-center text-[11.5px] text-ink-soft">
+          ¿Ya eres cliente?{" "}
+          <Link
+            to="/bienvenida"
+            className="font-extrabold text-ink underline decoration-ink/20 underline-offset-4"
+          >
+            Entra en tu espacio
+          </Link>
+        </p>
 
         <div className="mt-8">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">

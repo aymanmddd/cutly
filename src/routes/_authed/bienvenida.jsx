@@ -1,0 +1,235 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import Wordmark from "@/components/landing/Wordmark";
+import SetupProgress from "@/components/welcome/SetupProgress";
+import StepUpload from "@/components/welcome/StepUpload";
+import StepCut from "@/components/welcome/StepCut";
+import StepFinish from "@/components/welcome/StepFinish";
+import { guardarPasos, leerProgreso, marcarHecho, pasoInicial } from "@/lib/onboarding";
+import { analyzeVideo } from "@/lib/videoAnalysis";
+import { montarVideo } from "@/lib/trimVideo";
+
+export const Route = createFileRoute("/_authed/bienvenida")({
+  head: () => ({
+    meta: [
+      { title: "Tu primer vídeo — Cutly" },
+      { name: "description", content: "Tu primer montaje, paso a paso, en menos de tres minutos." },
+    ],
+  }),
+  component: Bienvenida,
+});
+
+function Bienvenida() {
+  const { user } = Route.useRouteContext();
+  const inicial = leerProgreso(user);
+
+  const [resueltos, setResueltos] = useState(inicial.pasos);
+  const [hecho, setHecho] = useState(inicial.hecho);
+  const [paso, setPaso] = useState(pasoInicial(inicial.pasos));
+  const [archivo, setArchivo] = useState(null);
+  const [result, setResult] = useState(null);
+  const [analizando, setAnalizando] = useState(false);
+  const [mensaje, setMensaje] = useState("");
+  const [errorAudio, setErrorAudio] = useState(false);
+  const [montando, setMontando] = useState(false);
+  const [progreso, setProgreso] = useState(0);
+  const [montaje, setMontaje] = useState(null);
+  const [errorMontaje, setErrorMontaje] = useState("");
+
+  const nombre = (user?.full_name || "").trim().split(" ")[0];
+  const recienLlegado = resueltos.length === 0 && !hecho;
+
+  const resolver = async (id) => {
+    if (resueltos.includes(id)) return;
+    const siguiente = [...resueltos, id];
+    setResueltos(siguiente);
+    await guardarPasos(siguiente).catch(() => {});
+  };
+
+  const handleFile = async (file) => {
+    setErrorAudio(false);
+    setAnalizando(true);
+    setMensaje("Leyendo el audio");
+    try {
+      const analisis = await analyzeVideo(file, setMensaje);
+      setArchivo(file);
+      setResult(analisis);
+      setAnalizando(false);
+      await resolver("subir");
+      setPaso(2);
+    } catch {
+      setAnalizando(false);
+      setErrorAudio(true);
+    }
+  };
+
+  const handleMontar = async () => {
+    if (!archivo || !result) return;
+    setPaso(3);
+    setMontando(true);
+    setProgreso(0);
+    setErrorMontaje("");
+    try {
+      const salida = await montarVideo(archivo, result.silences, result.duration, setProgreso);
+      setMontaje({ url: URL.createObjectURL(salida.blob), tipo: salida.tipo });
+      setMontando(false);
+      await resolver("corte");
+    } catch (error) {
+      setMontando(false);
+      setErrorMontaje(error?.message || "El navegador ha cortado el montaje a medias.");
+    }
+  };
+
+  const saltar = async (id) => {
+    await resolver(id);
+    setPaso((actual) => Math.min(3, actual + 1));
+  };
+
+  const terminar = async () => {
+    await resolver("descargar");
+    setHecho(true);
+    await marcarHecho().catch(() => {});
+  };
+
+  const empezarOtro = () => {
+    setArchivo(null);
+    setResult(null);
+    setMontaje(null);
+    setErrorMontaje("");
+    setProgreso(0);
+    setPaso(1);
+  };
+
+  return (
+    <main className="min-h-[100dvh] bg-paper text-ink">
+      <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-6 sm:px-8 md:pt-10">
+        <header>
+          <Wordmark />
+        </header>
+
+        {recienLlegado && (
+          <div className="mt-8">
+            <h1 className="font-display text-[1.95rem] font-normal leading-[1.06] tracking-[-0.01em] sm:text-[2.4rem]">
+              Ya estás dentro{nombre ? `, ${nombre}` : ""}.
+            </h1>
+            <p className="mt-2.5 text-[14px] leading-snug text-ink-soft">
+              Vamos a por tu primer vídeo. Tres pasos y menos de tres minutos: primero le quitamos
+              lo que sobra, luego lo descargas.
+            </p>
+          </div>
+        )}
+
+        {!hecho && (
+          <div className={recienLlegado ? "mt-6" : "mt-8"}>
+            <SetupProgress actual={paso} resueltos={resueltos} onIr={setPaso} />
+          </div>
+        )}
+
+        <div className="mt-6">
+          {hecho && (
+            <div>
+              <h1 className="font-display text-[1.95rem] font-normal leading-[1.06] tracking-[-0.01em] sm:text-[2.4rem]">
+                Tu primer montaje está <span className="italic text-flame">hecho</span>.
+              </h1>
+              <p className="mt-2.5 text-[14px] leading-snug text-ink-soft">
+                {montaje
+                  ? "Descárgalo si aún no lo has hecho y vuelve cuando tengas el siguiente vídeo."
+                  : "Vuelve cuando tengas el siguiente vídeo y lo montamos igual de rápido."}
+              </p>
+
+              {montaje && (
+                <div className="mt-5 overflow-hidden rounded-3xl border border-ink/12 bg-ink">
+                  <video
+                    src={montaje.url}
+                    controls
+                    playsInline
+                    className="block max-h-[55vh] w-full bg-ink object-contain"
+                  />
+                </div>
+              )}
+
+              <div className="mt-4 flex flex-col gap-2.5">
+                {montaje && (
+                  <a
+                    href={montaje.url}
+                    download={`cutly-primer-montaje.${(montaje.tipo || "").includes("mp4") ? "mp4" : "webm"}`}
+                    className="flex h-12 w-full items-center justify-center rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99]"
+                  >
+                    Descargar el vídeo
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={empezarOtro}
+                  className="h-11 w-full rounded-full border border-ink/15 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+                >
+                  Montar otro vídeo
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!hecho && paso === 1 && (
+            <div>
+              <StepUpload
+                onFile={handleFile}
+                onSkip={() => saltar("subir")}
+                trabajando={analizando}
+                mensaje={mensaje}
+              />
+              {errorAudio && (
+                <div className="mt-3 rounded-2xl border border-ink/12 bg-white/60 px-4 py-3">
+                  <p className="text-[13px] font-extrabold">No hemos podido leer este archivo</p>
+                  <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
+                    Prueba con otro vídeo, o expórtalo en MP4 y vuelve a intentarlo.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!hecho && paso === 2 &&
+            (result ? (
+              <StepCut
+                result={result}
+                onMontar={handleMontar}
+                onSkip={() => saltar("corte")}
+              />
+            ) : (
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
+                  Paso 2 de 3
+                </p>
+                <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
+                  Falta tu vídeo.
+                </h2>
+                <p className="mt-2 text-[13.5px] leading-snug text-ink-soft">
+                  Sin el archivo no hay nada que cortar. Vuelve al paso 1 y elígelo: son unos
+                  segundos.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPaso(1)}
+                  className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-ink text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-ink/90 active:scale-[0.99]"
+                >
+                  Volver al paso 1
+                </button>
+              </div>
+            ))}
+
+          {!hecho && paso === 3 && (
+            <StepFinish
+              montando={montando}
+              progreso={progreso}
+              montaje={montaje}
+              error={errorMontaje}
+              onMontar={handleMontar}
+              onTerminar={terminar}
+              onVolver={() => setPaso(2)}
+            />
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}

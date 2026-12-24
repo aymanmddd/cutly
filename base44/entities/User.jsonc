@@ -7,6 +7,14 @@
         "admin",
         "user"
       ]
+    },
+    "onboarding_pasos": {
+      "type": "array",
+      "description": "Pasos de la puesta en marcha ya resueltos (hechos o saltados): subir, corte, descargar"
+    },
+    "onboarding_hecho": {
+      "type": "boolean",
+      "description": "True cuando la persona ha terminado su primer montaje: el fil de avancement desaparece"
     }
   },
   "required": [

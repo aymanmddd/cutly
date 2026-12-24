@@ -1,3 +1,5 @@
+import { crearPista } from "@/lib/musicBed";
+
 const FORMATOS = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
   "video/mp4",
@@ -30,7 +32,9 @@ function tramosUtiles(silences, duration) {
  */
 export function montarVideo(file, silences, duracion, opciones = {}, onProgress = () => {}) {
   return new Promise((resolve, reject) => {
-    const sinAudio = opciones.audio === "quitar" || opciones.audio === "musica";
+    const modoAudio = opciones.audio || "original";
+    const sinVoz = modoAudio === "quitar" || modoAudio === "musica";
+    const conMusica = modoAudio === "musica" || modoAudio === "mezcla";
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.src = url;
@@ -41,10 +45,20 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
     const audioCtx = new AudioCtx();
     let destino = null;
     try {
-      const fuente = audioCtx.createMediaElementSource(video);
+      let ultimo = audioCtx.createMediaElementSource(video);
+      if (opciones.limpiarRuido) {
+        // Filtro de paso alto + compresor: quita retumbe y fondo sin tocar la voz.
+        const paso = audioCtx.createBiquadFilter();
+        paso.type = "highpass";
+        paso.frequency.value = 90;
+        const compresor = audioCtx.createDynamicsCompressor();
+        ultimo.connect(paso);
+        paso.connect(compresor);
+        ultimo = compresor;
+      }
       destino = audioCtx.createMediaStreamDestination();
-      // Con «quitar» o «música» el audio original no llega a la grabación.
-      if (!sinAudio) fuente.connect(destino);
+      // Con «quitar» o «solo música» la voz no llega a la grabación.
+      if (!sinVoz) ultimo.connect(destino);
     } catch {
       destino = null;
     }
@@ -61,8 +75,10 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
 
     let recorder = null;
     let stream = null;
+    let pistaMusica = null;
 
     const cerrar = () => {
+      if (pistaMusica) pistaMusica.stop();
       if (stream) stream.getTracks().forEach((pista) => pista.stop());
       if (audioCtx.state !== "closed") audioCtx.close().catch(() => {});
       URL.revokeObjectURL(url);
@@ -82,15 +98,19 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
         const tramos = tramosUtiles(silences, duration);
         const total = tramos.reduce((suma, tramo) => suma + (tramo.end - tramo.start), 0);
 
+        const anchoOriginal = video.videoWidth || 720;
+        const altoOriginal = video.videoHeight || 1280;
         const canvas = document.createElement("canvas");
-        canvas.width = video.videoWidth || 720;
-        canvas.height = video.videoHeight || 1280;
+        canvas.width =
+          opciones.formato === "vertical" ? 720 : opciones.formato === "horizontal" ? 1280 : anchoOriginal;
+        canvas.height =
+          opciones.formato === "vertical" ? 1280 : opciones.formato === "horizontal" ? 720 : altoOriginal;
         const pincel = canvas.getContext("2d");
         pincel.fillStyle = "#000";
         pincel.fillRect(0, 0, canvas.width, canvas.height);
 
         stream = canvas.captureStream(30);
-        if (destino && !sinAudio) {
+        if (destino) {
           destino.stream.getAudioTracks().forEach((pista) => stream.addTrack(pista));
         }
 
@@ -111,15 +131,22 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
             blob,
             duration: total,
             tipo: blob.type,
-            sinAudio,
-            musica: opciones.audio === "musica" ? opciones.musica || null : null,
+            sinVoz,
+            musica: conMusica ? opciones.musica || null : null,
           });
         };
+
+        // Encuadre tipo «cover»: llena el lienzo y recorta lo que sobra por los lados.
+        const escala = Math.max(canvas.width / anchoOriginal, canvas.height / altoOriginal);
+        const anchoDibujo = anchoOriginal * escala;
+        const altoDibujo = altoOriginal * escala;
+        const xDibujo = (canvas.width - anchoDibujo) / 2;
+        const yDibujo = (canvas.height - altoDibujo) / 2;
 
         const pintar = () => {
           if (video.readyState < 2) return;
           try {
-            pincel.drawImage(video, 0, 0, canvas.width, canvas.height);
+            pincel.drawImage(video, xDibujo, yDibujo, anchoDibujo, altoDibujo);
           } catch {
             // fotograma todavía no disponible: el siguiente lo pinta
           }
@@ -140,6 +167,13 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
           });
 
         recorder.start(250);
+        if (conMusica && destino) {
+          pistaMusica = crearPista(audioCtx, destino, {
+            bpm: opciones.bpm,
+            patron: opciones.patron,
+            volumen: modoAudio === "mezcla" ? 0.18 : 0.4,
+          });
+        }
         let indice = 0;
         let hecho = 0;
 

@@ -1,11 +1,69 @@
 import { useMemo, useState } from "react";
-import { elegirMusica } from "@/lib/music";
 import { interpretarPrompt } from "@/lib/prompt";
+import PreguntaGrupo from "@/components/welcome/PreguntaGrupo";
+
+const DECIDE = { id: "decide", label: "Que decida Cutly" };
 
 const AUDIO = [
-  { id: "original", label: "Dejar el original" },
-  { id: "quitar", label: "Quitarlo" },
+  { id: "original", label: "Mantener la voz" },
+  { id: "mezcla", label: "Voz + música de fondo" },
+  { id: "musica", label: "Solo música" },
+  { id: "quitar", label: "Sin audio" },
+  DECIDE,
+];
+
+const RUIDO = [
+  { id: "limpiar", label: "Limpiarlo" },
+  { id: "dejar", label: "Dejarlo tal cual" },
+  DECIDE,
+];
+
+const ILEGIBLE = [
+  { id: "silencio", label: "Montarlo en silencio" },
   { id: "musica", label: "Poner música" },
+  DECIDE,
+];
+
+const SUBTITULOS = [
+  { id: "si", label: "Sí" },
+  { id: "no", label: "No" },
+  DECIDE,
+];
+
+const IDIOMA = [
+  { id: "es", label: "Español" },
+  { id: "en", label: "Inglés" },
+  { id: "pt", label: "Portugués" },
+  DECIDE,
+];
+
+const ESTILO_SUB = [
+  { id: "grandes", label: "Grandes y llamativos" },
+  { id: "discretos", label: "Discretos" },
+  { id: "palabra", label: "Palabra a palabra" },
+  DECIDE,
+];
+
+const FORMATO = [
+  { id: "vertical", label: "Vertical (TikTok y Reels)" },
+  { id: "horizontal", label: "Horizontal (YouTube)" },
+  { id: "original", label: "El del original" },
+  DECIDE,
+];
+
+const DURACION = [
+  { id: "todo", label: "Quitar todo el silencio" },
+  { id: "15", label: "Unos 15 s" },
+  { id: "30", label: "Unos 30 s" },
+  { id: "60", label: "Unos 60 s" },
+  DECIDE,
+];
+
+const ENERGIA = [
+  { id: "tranquilo", label: "Tranquila" },
+  { id: "animado", label: "Animada" },
+  { id: "epico", label: "Épica" },
+  DECIDE,
 ];
 
 const RITMO = [
@@ -20,40 +78,12 @@ const TONO = [
   { id: "divertido", label: "Divertido" },
 ];
 
-function Grupo({ titulo, opciones, valor, onElegir }) {
-  return (
-    <div>
-      <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">{titulo}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {opciones.map((opcion) => {
-          const activo = valor === opcion.id;
-          return (
-            <button
-              key={opcion.id}
-              type="button"
-              aria-pressed={activo}
-              onClick={() => onElegir(opcion.id)}
-              className={`rounded-full border px-3.5 py-2 text-[12.5px] font-extrabold transition active:scale-[0.98] ${
-                activo
-                  ? "border-flame bg-flame text-paper"
-                  : "border-ink/15 bg-white/60 text-ink hover:border-ink/35 hover:bg-white"
-              }`}
-            >
-              {opcion.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
   const [estilo, setEstilo] = useState(inicial);
-  const musica = useMemo(() => elegirMusica(estilo), [estilo]);
   const plan = useMemo(() => interpretarPrompt(estilo), [estilo]);
 
   const cambiar = (campo) => (valor) => setEstilo((actual) => ({ ...actual, [campo]: valor }));
+  const conMusica = plan.audio === "musica" || plan.audio === "mezcla";
 
   return (
     <div>
@@ -62,13 +92,95 @@ export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
         Cómo quieres que <span className="italic text-flame">quede</span>.
       </h2>
       <p className="mt-2 text-[13.5px] leading-snug text-ink-soft">
-        Tres respuestas y una línea tuya. Con eso montamos el vídeo como lo tienes en la cabeza.
+        Unas respuestas rápidas y una línea tuya. Con eso montamos el vídeo como lo tienes en la
+        cabeza.
       </p>
 
-      <div className="mt-5 space-y-4 rounded-3xl border border-ink/12 bg-white/60 p-5">
-        <Grupo titulo="El audio" opciones={AUDIO} valor={estilo.audio} onElegir={cambiar("audio")} />
-        <Grupo titulo="El ritmo" opciones={RITMO} valor={estilo.ritmo} onElegir={cambiar("ritmo")} />
-        <Grupo titulo="El tono" opciones={TONO} valor={estilo.tono} onElegir={cambiar("tono")} />
+      <div className="mt-5 space-y-5 rounded-3xl border border-ink/12 bg-white/60 p-5">
+        <PreguntaGrupo
+          titulo="El audio"
+          ayuda="Qué hacemos con la voz y la música."
+          opciones={AUDIO}
+          valor={estilo.audio}
+          onElegir={cambiar("audio")}
+        />
+
+        <PreguntaGrupo
+          titulo="El ruido de fondo"
+          opciones={RUIDO}
+          valor={estilo.ruido}
+          onElegir={cambiar("ruido")}
+        />
+
+        <PreguntaGrupo
+          titulo="Si el audio no se puede leer"
+          ayuda="Cuando el navegador no sabe decodificar el sonido del archivo."
+          opciones={ILEGIBLE}
+          valor={estilo.audioIlegible}
+          onElegir={cambiar("audioIlegible")}
+        />
+
+        <PreguntaGrupo
+          titulo="Los subtítulos"
+          opciones={SUBTITULOS}
+          valor={estilo.subtitulos}
+          onElegir={cambiar("subtitulos")}
+        />
+
+        {estilo.subtitulos === "si" && (
+          <>
+            <PreguntaGrupo
+              titulo="En qué idioma"
+              opciones={IDIOMA}
+              valor={estilo.idioma}
+              onElegir={cambiar("idioma")}
+            />
+            <PreguntaGrupo
+              titulo="Estilo de subtítulos"
+              opciones={ESTILO_SUB}
+              valor={estilo.estiloSub}
+              onElegir={cambiar("estiloSub")}
+            />
+          </>
+        )}
+
+        <PreguntaGrupo
+          titulo="El formato"
+          opciones={FORMATO}
+          valor={estilo.formato}
+          onElegir={cambiar("formato")}
+        />
+
+        <PreguntaGrupo
+          titulo="La duración"
+          ayuda="Los objetivos son una meta: aquí solo quitamos silencios."
+          opciones={DURACION}
+          valor={estilo.duracion}
+          onElegir={cambiar("duracion")}
+        />
+
+        {conMusica && (
+          <PreguntaGrupo
+            titulo="La energía de la música"
+            opciones={ENERGIA}
+            valor={estilo.energia}
+            onElegir={cambiar("energia")}
+          />
+        )}
+
+        <PreguntaGrupo
+          titulo="El ritmo"
+          opciones={RITMO}
+          valor={estilo.ritmo}
+          onElegir={cambiar("ritmo")}
+        />
+
+        <PreguntaGrupo
+          titulo="El tono"
+          opciones={TONO}
+          valor={estilo.tono}
+          onElegir={cambiar("tono")}
+        />
 
         <div>
           <label
@@ -87,12 +199,12 @@ export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
           />
         </div>
 
-        {estilo.audio === "musica" && (
+        {plan.musica && (
           <div className="rounded-2xl bg-flame/10 px-3.5 py-3">
             <p className="text-[12.5px] font-extrabold text-flame">
-              Música elegida: {musica.estilo} · {musica.bpm} ppm
+              Música elegida: {plan.musica.estilo} · {plan.musica.bpm} ppm
             </p>
-            <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">{musica.nota}.</p>
+            <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">{plan.musica.nota}.</p>
           </div>
         )}
 

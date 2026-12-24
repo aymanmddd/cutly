@@ -13,7 +13,6 @@ import { guardarPasos, leerProgreso, marcarHecho, pasoInicial } from "@/lib/onbo
 import { analyzeVideo, filtrarSilencios } from "@/lib/videoAnalysis";
 import { interpretarPrompt } from "@/lib/prompt";
 import { montarVideo } from "@/lib/trimVideo";
-import { elegirMusica } from "@/lib/music";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
 import { deviceHash } from "@/lib/deviceFingerprint";
 import { claimVideo, getEntitlement } from "@/lib/server-fns";
@@ -128,7 +127,15 @@ function Bienvenida() {
     guardarEstilo(nuevoEstilo).catch(() => {});
     const plan = interpretarPrompt(nuevoEstilo);
     const corte = filtrarSilencios(result.silencesAll || result.silences, plan.minSilencio);
-    const musica = plan.audio === "musica" ? elegirMusica(nuevoEstilo) : null;
+    // Si el navegador no pudo leer el audio, manda la respuesta de «audio ilegible».
+    const modoAudio = result.audio ? plan.audio : plan.audioIlegible === "musica" ? "musica" : "quitar";
+    const total = Math.max(0, result.duration - corte.silenceTotal);
+    const avisos = [...plan.avisos];
+    if (plan.objetivo && total > plan.objetivo + 1) {
+      avisos.push(
+        `Tu objetivo son ${plan.objetivo} s y este montaje dura ${Math.round(total)} s: aquí solo quitamos silencios, así que tendrás que grabar más corto para llegar.`,
+      );
+    }
 
     setPaso(4);
     setMontando(true);
@@ -139,18 +146,26 @@ function Bienvenida() {
       archivo,
       corte.silences,
       result.duration,
-      { audio: plan.audio, musica: musica?.estilo },
+      {
+        audio: modoAudio,
+        formato: plan.formato,
+        limpiarRuido: plan.limpiarRuido,
+        musica: plan.musica?.estilo,
+        bpm: plan.musica?.bpm,
+        patron: plan.musica?.patron,
+      },
       setProgreso,
     )
       .then((salida) => {
         const version = {
           url: URL.createObjectURL(salida.blob),
+          estilo: nuevoEstilo,
           tipo: salida.tipo,
           duracion: salida.duration,
           musica: salida.musica,
           cortes: corte.silences.length,
           aplicado: plan.aplicado,
-          avisos: plan.avisos,
+          avisos,
         };
         setVersiones([...versiones, version]);
         setActiva(versiones.length);

@@ -1,45 +1,108 @@
 import { MIN_POR_DEFECTO } from "@/lib/videoAnalysis";
+import { elegirMusica } from "@/lib/music";
 
-// Traduce lo que escribe la persona en órdenes concretas para el montaje.
-// Lo que pide y no se puede hacer sale en `avisos`, nunca se ignora en silencio.
-export function interpretarPrompt({ texto = "", audio = "original", ritmo = "normal", tono = "cercano" } = {}) {
+const MINIMOS = { rapido: 0.3, normal: MIN_POR_DEFECTO, tranquilo: 0.8 };
+
+// Traduce el cuestionario (y lo que escribe la persona) en órdenes concretas para el montaje.
+// El texto manda sobre las respuestas, y lo que no se puede hacer sale en `avisos`.
+export function interpretarPrompt(estilo = {}) {
+  const {
+    texto = "",
+    audio = "decide",
+    ruido = "decide",
+    audioIlegible = "decide",
+    subtitulos = "decide",
+    idioma = "decide",
+    estiloSub = "decide",
+    formato = "decide",
+    duracion = "decide",
+    energia = "decide",
+    ritmo = "normal",
+    tono = "cercano",
+  } = estilo;
+
   const t = (texto || "").toLowerCase();
   const aplicado = [];
   const avisos = [];
 
-  let audioFinal = audio;
+  // El ritmo decide cuánto silencio hace falta para cortar.
   let ritmoFinal = ritmo;
-  let minSilencio = ritmo === "rapido" ? 0.3 : ritmo === "tranquilo" ? 0.8 : MIN_POR_DEFECTO;
-
-  if (/(sin m[uú]sica|quita la m[uú]sica|nada de m[uú]sica)/.test(t)) {
-    if (audioFinal === "musica") {
-      audioFinal = "original";
-      aplicado.push("sin música");
-    }
-  }
-  if (/(sin audio|quita el audio|mudo|muda|sin sonido)/.test(t)) {
-    audioFinal = "quitar";
-    aplicado.push("sin el audio original");
-  } else if (/(pon m[uú]sica|con m[uú]sica|a[ñn]ade m[uú]sica)/.test(t)) {
-    audioFinal = "musica";
-    aplicado.push("con música de fondo");
-  }
-
+  let minSilencio = MINIMOS[ritmo] ?? MIN_POR_DEFECTO;
   if (/(corta m[aá]s|m[aá]s r[aá]pido|m[aá]s cortes|sin pausas|agresiv|recorta)/.test(t)) {
-    minSilencio = 0.25;
     ritmoFinal = "rapido";
+    minSilencio = 0.25;
     aplicado.push("cortes más agresivos");
   } else if (/(deja respirar|menos cortes|m[aá]s lento|tranquil|despacio|sin prisa|m[aá]s aire)/.test(t)) {
-    minSilencio = 0.85;
     ritmoFinal = "tranquilo";
+    minSilencio = 0.85;
     aplicado.push("más aire entre frases");
   }
 
-  if (/subt[ií]tul/.test(t)) {
+  // Duración: fuera todo el silencio posible o un objetivo concreto.
+  let objetivo = null;
+  if (duracion === "todo") {
+    minSilencio = Math.min(minSilencio, 0.22);
+    aplicado.push("todo el silencio fuera");
+  } else if (duracion !== "decide" && Number(duracion) > 0) {
+    objetivo = Number(duracion);
+  }
+
+  // Audio: la voz, solo música, la voz con música por debajo o silencio.
+  let audioFinal = audio === "decide" ? "original" : audio;
+  if (/(sin m[uú]sica|quita la m[uú]sica|nada de m[uú]sica)/.test(t) && (audioFinal === "musica" || audioFinal === "mezcla")) {
+    audioFinal = "original";
+    aplicado.push("sin música");
+  }
+  if (/(sin audio|quita el audio|mudo|muda|sin sonido|sin voz)/.test(t)) {
+    audioFinal = "quitar";
+    aplicado.push("sin el audio original");
+  } else if (/(voz y m[uú]sica|m[uú]sica de fondo|mezcla)/.test(t)) {
+    audioFinal = "mezcla";
+    aplicado.push("voz con música de fondo");
+  } else if (/(pon m[uú]sica|con m[uú]sica|a[ñn]ade m[uú]sica|solo m[uú]sica)/.test(t)) {
+    audioFinal = "musica";
+    aplicado.push("solo música");
+  }
+
+  // Ruido de fondo.
+  let limpiarRuido = ruido === "decide" ? true : ruido === "limpiar";
+  if (/(limpia|quita el ruido|ruido de fondo|sin ruido)/.test(t)) limpiarRuido = true;
+  if (/(deja el ruido|no toques el audio|tal cual)/.test(t)) limpiarRuido = false;
+  if (limpiarRuido) aplicado.push("audio más limpio");
+
+  // Subtítulos: hoy se guardan, no se queman en el vídeo.
+  let subs = subtitulos === "si";
+  if (/sin subt[ií]tulos/.test(t)) subs = false;
+  else if (/subt[ií]tul/.test(t)) subs = true;
+  const idiomaFinal = /ingl[eé]s|english/.test(t)
+    ? "en"
+    : /portugu[eé]s/.test(t)
+      ? "pt"
+      : idioma === "decide"
+        ? "es"
+        : idioma;
+  const estiloSubFinal = estiloSub === "decide" ? "grandes" : estiloSub;
+  if (subs) {
     avisos.push(
-      "Los subtítulos aún no se queman en el vídeo: guardo tu indicación, pero la versión montada sale sin ellos.",
+      "Los subtítulos todavía no se queman en el vídeo: guardo idioma y estilo, pero esta versión sale sin ellos.",
     );
   }
+
+  // Formato de salida.
+  let formatoFinal = formato === "decide" ? "original" : formato;
+  if (/(vertical|tiktok|reels|stories|9:16)/.test(t)) formatoFinal = "vertical";
+  else if (/(horizontal|youtube|16:9)/.test(t)) formatoFinal = "horizontal";
+  if (formatoFinal === "vertical") aplicado.push("encuadre vertical 9:16");
+  if (formatoFinal === "horizontal") aplicado.push("encuadre horizontal 16:9");
+
+  // Qué hacer cuando el navegador no puede leer el audio del archivo.
+  const audioIlegibleFinal = audioIlegible === "decide" ? "silencio" : audioIlegible;
+
+  // Música y energía.
+  const conMusica = audioFinal === "musica" || audioFinal === "mezcla";
+  const musica = conMusica ? elegirMusica({ texto, tono, ritmo: ritmoFinal, energia }) : null;
+  if (musica) aplicado.push(`música ${musica.estilo.toLowerCase()}`);
+
   if (/(zoom|transici|efecto|filtro|sticker|emoji|animaci)/.test(t)) {
     avisos.push("Los zooms, transiciones y efectos no están disponibles en el montaje automático.");
   }
@@ -47,10 +110,21 @@ export function interpretarPrompt({ texto = "", audio = "original", ritmo = "nor
     avisos.push("La voz en off no se genera: el audio es el de tu vídeo.");
   }
   if (/(corta el principio|corta el final|quita el principio|quita el final)/.test(t)) {
-    avisos.push(
-      "El corte del principio y del final todavía se hace a mano: aquí solo quitamos silencios.",
-    );
+    avisos.push("El corte del principio y del final todavía se hace a mano: aquí solo quitamos silencios.");
   }
 
-  return { audio: audioFinal, ritmo: ritmoFinal, tono, minSilencio, aplicado, avisos };
+  return {
+    audio: audioFinal,
+    ritmo: ritmoFinal,
+    tono,
+    minSilencio,
+    objetivo,
+    limpiarRuido,
+    formato: formatoFinal,
+    subtitulos: { activo: subs, idioma: idiomaFinal, estilo: estiloSubFinal },
+    audioIlegible: audioIlegibleFinal,
+    musica,
+    aplicado,
+    avisos,
+  };
 }

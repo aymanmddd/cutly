@@ -2,8 +2,17 @@ import { base44 } from "@/api/base44Client";
 
 const CLAVE = "cutly:estilo";
 
+// Todo lo que responde la persona antes de montar. «decide» deja la decisión en Cutly.
 export const ESTILO_POR_DEFECTO = {
-  audio: "original",
+  audio: "decide",
+  ruido: "decide",
+  audioIlegible: "decide",
+  subtitulos: "decide",
+  idioma: "decide",
+  estiloSub: "decide",
+  formato: "decide",
+  duracion: "decide",
+  energia: "decide",
   ritmo: "normal",
   tono: "cercano",
   texto: "",

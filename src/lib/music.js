@@ -37,17 +37,32 @@ const CLAVES = [
   },
 ];
 
-// Elige el estilo musical con lo que el usuario ha escrito y el ritmo que ha pedido.
+// La energía que elige la persona manda sobre el resto.
+const ENERGIAS = {
+  tranquilo: { estilo: "Calma", bpm: 82, nota: "Textura suave, sin percusión", patron: "suave" },
+  animado: { estilo: "Pulso", bpm: 124, nota: "Ritmo constante y brillante", patron: "marcado" },
+  epico: { estilo: "Épica", bpm: 110, nota: "Pads amplios y golpe grave", patron: "epico" },
+};
+
+// Elige la música con la energía pedida, lo que ha escrito y el ritmo.
 export function elegirMusica(estilo = {}) {
   const texto = `${estilo.texto || ""} ${estilo.tono || ""}`.toLowerCase();
   const encontrado = CLAVES.find((item) => item.claves.some((clave) => texto.includes(clave)));
-  if (encontrado) return encontrado;
+  const porEnergia = ENERGIAS[estilo.energia];
+
+  if (porEnergia) {
+    return {
+      ...porEnergia,
+      nota: encontrado ? `${porEnergia.nota}. Base ${encontrado.estilo.toLowerCase()}` : porEnergia.nota,
+    };
+  }
+  if (encontrado) return { ...encontrado, patron: "marcado" };
 
   if (estilo.ritmo === "rapido") {
-    return { estilo: "Pulso", bpm: 124, nota: "Ritmo constante y brillante" };
+    return { estilo: "Pulso", bpm: 124, nota: "Ritmo constante y brillante", patron: "marcado" };
   }
   if (estilo.ritmo === "tranquilo") {
-    return { estilo: "Calma", bpm: 82, nota: "Textura suave sin percusión" };
+    return { estilo: "Calma", bpm: 82, nota: "Textura suave sin percusión", patron: "suave" };
   }
-  return { estilo: "Neutro", bpm: 100, nota: "Base discreta que no tapa la voz" };
+  return { estilo: "Neutro", bpm: 100, nota: "Base discreta que no tapa la voz", patron: "marcado" };
 }

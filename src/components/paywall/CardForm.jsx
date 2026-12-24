@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
+import { formatPrice } from "@/lib/planStore";
 
 const FIELD =
   "h-11 w-full rounded-xl border border-ink/15 bg-white px-3 text-[14px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-soft/70 focus:border-flame focus:outline-none focus:ring-1 focus:ring-flame";
@@ -67,7 +68,7 @@ export default function CardForm({ plan }) {
         className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-flame text-[15.5px] font-extrabold tracking-tight text-paper shadow-[0_16px_34px_-14px_rgba(223,75,38,0.7)] transition hover:bg-[#c8431f] active:scale-[0.99]"
       >
         <Lock className="h-4 w-4" strokeWidth={2.6} />
-        Pagar {plan.price} € y empezar
+        Pagar {formatPrice(plan.price)} € y empezar
       </button>
 
       <p className="mt-3 text-center text-[12px] font-bold text-ink-soft">

@@ -48,14 +48,40 @@ function Terminos() {
         </p>
       </Seccion>
 
-      <Seccion titulo="Planes y precios">
+      <Seccion titulo="Primer vídeo gratis">
         <p>
-          Tres planes mensuales: Inicio a 29 € al mes (10 vídeos), Creador a 79 € al mes (40 vídeos)
-          e Ilimitado a 149 € al mes (sin límite de vídeos).
+          El primer vídeo es gratis para todos los usuarios nuevos: no se paga nada y no hace falta
+          tarjeta para montarlo.
         </p>
         <p>
-          Los precios se muestran con impuestos incluidos. El precio que se aplica es el que aparece
+          Es uno por cuenta. A partir del segundo eliges entre el vídeo suelto y los planes mensual
+          o anual.
+        </p>
+      </Seccion>
+
+      <Seccion titulo="Precios">
+        <p>Vídeo suelto: 4,99 € por vídeo, sin suscripción.</p>
+        <p>Plan mensual: 14,99 € al mes, con hasta 40 vídeos al mes.</p>
+        <p>Plan ilimitado: 19,99 € al mes, sin límite de vídeos.</p>
+        <p>
+          Plan ilimitado anual: 199 € al año, con el mismo plan ilimitado y dos meses gratis
+          respecto al pago mes a mes.
+        </p>
+        <p>
+          Todos los precios se muestran con IVA incluido. El precio que se aplica es el que aparece
           en el momento del pago.
+        </p>
+      </Seccion>
+
+      <Seccion titulo="Uso razonable del plan ilimitado">
+        <p>
+          El plan ilimitado es para tu propio trabajo: los vídeos que grabas y publicas. No cubre el
+          uso automatizado, los bots, el procesado masivo ni la reventa del servicio a terceros.
+        </p>
+        <p>
+          Si detectamos un uso así, te avisamos antes de tomar ninguna medida y te proponemos un
+          plan a medida. Solo si continúa después de ese aviso podemos limitar la cuenta o cerrarla,
+          devolviéndote la parte que no hayas usado.
         </p>
       </Seccion>
 
@@ -65,8 +91,8 @@ function Terminos() {
           justo después.
         </p>
         <p>
-          La suscripción se renueva automáticamente al final de cada mes. Te avisamos antes de cada
-          renovación y puedes pararla cuando quieras.
+          La suscripción se renueva automáticamente al final de cada mes, o de cada año en el plan
+          anual. Te avisamos antes de cada renovación y puedes pararla cuando quieras.
         </p>
       </Seccion>
 
@@ -76,8 +102,8 @@ function Terminos() {
           no se te vuelve a cobrar.
         </p>
         <p>
-          Al cancelar, el plan sigue activo hasta el final del mes que ya has pagado. Después no se
-          renueva.
+          Al cancelar, el plan sigue activo hasta el final del periodo que ya has pagado (el mes, o
+          el año en el plan anual). Después no se renueva.
         </p>
       </Seccion>
 

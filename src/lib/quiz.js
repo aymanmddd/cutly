@@ -33,6 +33,13 @@ export const QUESTIONS = [
         basis: "el punto medio de 40 min a 2 h",
       },
       { value: "120+", label: "Más de 2 horas", minutes: 120, basis: "el mínimo de más de 2 h" },
+      {
+        value: "never",
+        label: "Nunca he editado un vídeo",
+        minutes: 60,
+        basis: "no lo has hecho nunca: es mi estimación, no un dato tuyo",
+        estimate: true,
+      },
     ],
   },
   {
@@ -82,12 +89,17 @@ export function computeRecap(answers) {
     hoursBack,
     euros: spend.euros,
     isBeginner: answers.volume === "0",
+    neverEdited: minutes.estimate === true,
     calcToday: `${videosMonth} vídeos × ${formatMinutes(minutes.minutes)} = ${formatHours(hoursToday)} al mes`,
     sourceToday: `Tus respuestas: ${number(volume.perWeek)} ${
       volume.perWeek === 1 ? "vídeo" : "vídeos"
     } a la semana (${volume.basis}) y ${formatMinutes(minutes.minutes)} por vídeo (${minutes.basis}).`,
     calcAfter: `${formatHours(hoursToday)} − ${formatHours(reviewHours)} revisando = ${formatHours(hoursBack)} al mes`,
-    sourceAfter: `Revisar y descargar son ${REVIEW_MINUTES} min por vídeo. Es la única cifra que pongo yo, no una media de mercado.`,
+    sourceAfter: `Revisar y descargar son ${REVIEW_MINUTES} min por vídeo. ${
+      minutes.estimate
+        ? "Junto con la hora de partida, es de las pocas cifras que pongo yo, no una media de mercado."
+        : "Es la única cifra que pongo yo, no una media de mercado."
+    }`,
     eurosLine:
       spend.euros > 0
         ? `${spend.euros} € al mes en montaje (${spend.basis}).`

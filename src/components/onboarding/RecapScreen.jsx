@@ -33,7 +33,7 @@ export default function RecapScreen({ answers, onRestart }) {
       </h1>
 
       <div className="mt-7 rounded-3xl border border-ink/12 bg-white/60 p-5">
-        <Label>Hoy, con tu ritmo</Label>
+        <Label>{recap.neverEdited ? "Si lo montaras tú" : "Hoy, con tu ritmo"}</Label>
         <p className="mt-2 flex items-baseline gap-1.5">
           <span className="font-display text-[3rem] leading-none">{formatHours(recap.hoursToday)}</span>
           <span className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
@@ -74,7 +74,9 @@ export default function RecapScreen({ answers, onRestart }) {
       </div>
 
       <p className="mt-8 font-display text-[1.4rem] leading-[1.25]">
-        {recap.videosMonth} vídeos al mes. {formatHours(recap.hoursToday)} de montaje.{" "}
+        {recap.videosMonth} vídeos al mes. {recap.neverEdited ? "Sin montar, son " : ""}
+        {formatHours(recap.hoursToday)}
+        {recap.neverEdited ? " de trabajo si empiezas de cero." : " de montaje."}{" "}
         <span className="italic text-flame">
           {recap.isBeginner
             ? "Aún grabas poco: el freno no es la cámara, es lo que viene después."

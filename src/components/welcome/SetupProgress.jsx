@@ -8,7 +8,9 @@ export default function SetupProgress({ actual, resueltos, onIr }) {
         <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
           Tu puesta en marcha
         </p>
-        <p className="text-[10.5px] font-extrabold text-ink-soft">{resueltos.length} de 3</p>
+        <p className="text-[10.5px] font-extrabold text-ink-soft">
+          {resueltos.length} de {PASOS.length}
+        </p>
       </div>
 
       <ol className="mt-3 flex gap-1.5">

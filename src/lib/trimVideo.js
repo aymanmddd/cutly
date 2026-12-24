@@ -28,8 +28,9 @@ function tramosUtiles(silences, duration) {
  * Monta el vídeo en el navegador: reproduce solo los tramos que se quedan,
  * los dibuja en un canvas y graba imagen y audio mezclados. Nada sale del móvil.
  */
-export function montarVideo(file, silences, duracion, onProgress = () => {}) {
+export function montarVideo(file, silences, duracion, opciones = {}, onProgress = () => {}) {
   return new Promise((resolve, reject) => {
+    const sinAudio = opciones.audio === "quitar" || opciones.audio === "musica";
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.src = url;
@@ -42,7 +43,8 @@ export function montarVideo(file, silences, duracion, onProgress = () => {}) {
     try {
       const fuente = audioCtx.createMediaElementSource(video);
       destino = audioCtx.createMediaStreamDestination();
-      fuente.connect(destino);
+      // Con «quitar» o «música» el audio original no llega a la grabación.
+      if (!sinAudio) fuente.connect(destino);
     } catch {
       destino = null;
     }
@@ -88,7 +90,7 @@ export function montarVideo(file, silences, duracion, onProgress = () => {}) {
         pincel.fillRect(0, 0, canvas.width, canvas.height);
 
         stream = canvas.captureStream(30);
-        if (destino) {
+        if (destino && !sinAudio) {
           destino.stream.getAudioTracks().forEach((pista) => stream.addTrack(pista));
         }
 
@@ -105,7 +107,13 @@ export function montarVideo(file, silences, duracion, onProgress = () => {}) {
         recorder.onstop = () => {
           const blob = new Blob(trozos, { type: recorder.mimeType || "video/webm" });
           cerrar();
-          resolve({ blob, duration: total, tipo: blob.type });
+          resolve({
+            blob,
+            duration: total,
+            tipo: blob.type,
+            sinAudio,
+            musica: opciones.audio === "musica" ? opciones.musica || null : null,
+          });
         };
 
         const pintar = () => {

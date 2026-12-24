@@ -5,12 +5,15 @@ import Wordmark from "@/components/landing/Wordmark";
 import SetupProgress from "@/components/welcome/SetupProgress";
 import StepUpload from "@/components/welcome/StepUpload";
 import StepCut from "@/components/welcome/StepCut";
+import StepStyle from "@/components/welcome/StepStyle";
 import StepFinish from "@/components/welcome/StepFinish";
 import FreeCredit from "@/components/welcome/FreeCredit";
 import SinCreditos from "@/components/welcome/SinCreditos";
 import { guardarPasos, leerProgreso, marcarHecho, pasoInicial } from "@/lib/onboarding";
 import { analyzeVideo } from "@/lib/videoAnalysis";
 import { montarVideo } from "@/lib/trimVideo";
+import { elegirMusica } from "@/lib/music";
+import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
 import { deviceHash } from "@/lib/deviceFingerprint";
 import { claimVideo, getEntitlement } from "@/lib/server-fns";
 import SiteFooter from "@/components/SiteFooter";
@@ -40,7 +43,8 @@ function Bienvenida() {
   const [result, setResult] = useState(null);
   const [analizando, setAnalizando] = useState(false);
   const [mensaje, setMensaje] = useState("");
-  const [errorAudio, setErrorAudio] = useState(false);
+  const [errorArchivo, setErrorArchivo] = useState("");
+  const [estilo, setEstilo] = useState(() => leerEstilo(user));
   const [montando, setMontando] = useState(false);
   const [progreso, setProgreso] = useState(0);
   const [montaje, setMontaje] = useState(null);
@@ -66,9 +70,9 @@ function Bienvenida() {
   };
 
   const handleFile = async (file) => {
-    setErrorAudio(false);
+    setErrorArchivo("");
     setAnalizando(true);
-    setMensaje("Leyendo el audio");
+    setMensaje("Leyendo el vídeo");
     try {
       const analisis = await analyzeVideo(file, setMensaje);
       setArchivo(file);
@@ -76,13 +80,21 @@ function Bienvenida() {
       setAnalizando(false);
       await resolver("subir");
       setPaso(2);
-    } catch {
+    } catch (error) {
       setAnalizando(false);
-      setErrorAudio(true);
+      setErrorArchivo(
+        error?.message ||
+          "No hemos podido abrir este vídeo. Expórtalo en MP4 y vuelve a intentarlo.",
+      );
     }
   };
 
-  const handleMontar = async () => {
+  const continuar = async () => {
+    await resolver("corte");
+    setPaso(3);
+  };
+
+  const montar = async (nuevoEstilo) => {
     if (!archivo || !result || reclamando) return;
     setReclamando(true);
     setErrorMontaje("");
@@ -100,15 +112,24 @@ function Bienvenida() {
       return;
     }
     setReclamando(false);
-    setPaso(3);
+    setEstilo(nuevoEstilo);
+    await guardarEstilo(nuevoEstilo);
+    const musica = nuevoEstilo.audio === "musica" ? elegirMusica(nuevoEstilo) : null;
+    setPaso(4);
     setMontando(true);
     setProgreso(0);
     setErrorMontaje("");
     try {
-      const salida = await montarVideo(archivo, result.silences, result.duration, setProgreso);
-      setMontaje({ url: URL.createObjectURL(salida.blob), tipo: salida.tipo });
+      const salida = await montarVideo(
+        archivo,
+        result.silences,
+        result.duration,
+        { audio: nuevoEstilo.audio, musica: musica?.estilo },
+        setProgreso,
+      );
+      setMontaje({ url: URL.createObjectURL(salida.blob), tipo: salida.tipo, musica: salida.musica });
       setMontando(false);
-      await resolver("corte");
+      await resolver("estilo");
     } catch (error) {
       setMontando(false);
       setErrorMontaje(error?.message || "El navegador ha cortado el montaje a medias.");
@@ -117,7 +138,7 @@ function Bienvenida() {
 
   const saltar = async (id) => {
     await resolver(id);
-    setPaso((actual) => Math.min(3, actual + 1));
+    setPaso((actual) => Math.min(4, actual + 1));
   };
 
   const terminar = async () => {
@@ -154,7 +175,7 @@ function Bienvenida() {
               Ya estás dentro{nombre ? `, ${nombre}` : ""}.
             </h1>
             <p className="mt-2.5 text-[14px] leading-snug text-ink-soft">
-              Vamos a por tu primer vídeo. Tres pasos y menos de tres minutos: primero le quitamos
+              Vamos a por tu primer vídeo. Cuatro pasos y menos de tres minutos: primero le quitamos
               lo que sobra, luego lo descargas.
             </p>
           </div>
@@ -224,12 +245,10 @@ function Bienvenida() {
                 trabajando={analizando}
                 mensaje={mensaje}
               />
-              {errorAudio && (
+              {errorArchivo && (
                 <div className="mt-3 rounded-2xl border border-ink/12 bg-white/60 px-4 py-3">
-                  <p className="text-[13px] font-extrabold">No hemos podido leer este archivo</p>
-                  <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
-                    Prueba con otro vídeo, o expórtalo en MP4 y vuelve a intentarlo.
-                  </p>
+                  <p className="text-[13px] font-extrabold">No hemos podido abrir este vídeo</p>
+                  <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">{errorArchivo}</p>
                 </div>
               )}
             </div>
@@ -237,11 +256,7 @@ function Bienvenida() {
 
           {!hecho && !bloqueo && paso === 2 &&
             (result ? (
-              <StepCut
-                result={result}
-                onMontar={handleMontar}
-                onSkip={() => saltar("corte")}
-              />
+              <StepCut result={result} onContinuar={continuar} onSkip={() => saltar("corte")} />
             ) : (
               <div>
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
@@ -265,14 +280,23 @@ function Bienvenida() {
             ))}
 
           {!hecho && !bloqueo && paso === 3 && (
+            <StepStyle
+              inicial={estilo}
+              trabajando={reclamando}
+              onListo={montar}
+              onVolver={() => setPaso(2)}
+            />
+          )}
+
+          {!hecho && !bloqueo && paso === 4 && (
             <StepFinish
               montando={montando}
               progreso={progreso}
               montaje={montaje}
               error={errorMontaje}
-              onMontar={handleMontar}
+              onMontar={() => montar(estilo)}
               onTerminar={terminar}
-              onVolver={() => setPaso(2)}
+              onVolver={() => setPaso(3)}
             />
           )}
         </div>

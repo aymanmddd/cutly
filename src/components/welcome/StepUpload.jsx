@@ -3,7 +3,7 @@ import VideoPicker from "@/components/taste/VideoPicker";
 export default function StepUpload({ onFile, onSkip, trabajando, mensaje }) {
   return (
     <div>
-      <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">Paso 1 de 3</p>
+      <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">Paso 1 de 4</p>
       <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
         Sube el vídeo que quieras <span className="italic text-flame">arreglar</span>.
       </h2>

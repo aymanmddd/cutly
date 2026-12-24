@@ -17,7 +17,7 @@ export default function StepFinish({
     return (
       <div>
         <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
-          Paso 3 de 3
+          Paso 4 de 4
         </p>
         <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
           Montando tu vídeo.
@@ -47,7 +47,7 @@ export default function StepFinish({
     return (
       <div>
         <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
-          Paso 3 de 3
+          Paso 4 de 4
         </p>
         <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
           No hemos podido montarlo.
@@ -70,7 +70,7 @@ export default function StepFinish({
           onClick={onVolver}
           className="mt-4 text-[12.5px] font-bold text-ink-soft underline decoration-ink/20 underline-offset-4 transition hover:text-ink"
         >
-          Volver al paso 2
+          Volver a las preguntas
         </button>
       </div>
     );
@@ -80,7 +80,7 @@ export default function StepFinish({
     return (
       <div>
         <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
-          Paso 3 de 3
+          Paso 4 de 4
         </p>
         <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
           Aquí sale tu vídeo.
@@ -93,7 +93,7 @@ export default function StepFinish({
           onClick={onVolver}
           className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-ink text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-ink/90 active:scale-[0.99]"
         >
-          Volver al paso 2
+          Volver a las preguntas
         </button>
       </div>
     );
@@ -116,6 +116,14 @@ export default function StepFinish({
           className="block max-h-[60vh] w-full bg-ink object-contain"
         />
       </div>
+
+      {montaje.musica && (
+        <p className="mt-3 rounded-2xl bg-flame/10 px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
+          Montado sin el audio original y con el estilo{" "}
+          <span className="font-extrabold text-flame">{montaje.musica}</span> elegido. La pista de
+          fondo entra en cuanto la tengamos lista.
+        </p>
+      )}
 
       <a
         href={montaje.url}

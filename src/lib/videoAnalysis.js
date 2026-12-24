@@ -33,22 +33,106 @@ export function cutList(silences) {
   return silences.map((s) => `${formatClock(s.start)}–${formatClock(s.end)}`).join(" · ");
 }
 
-export async function analyzeVideo(file, onStep) {
-  onStep("Leyendo el audio");
-  const buffer = await file.arrayBuffer();
+// Solo falla si el navegador no puede abrir el vídeo: sin audio se sigue adelante.
+function readMetadata(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    let terminado = false;
 
+    const cerrar = () => {
+      if (terminado) return false;
+      terminado = true;
+      video.onerror = null;
+      video.onloadedmetadata = null;
+      video.ontimeupdate = null;
+      URL.revokeObjectURL(url);
+      return true;
+    };
+
+    const listo = () => {
+      if (!cerrar()) return;
+      resolve({
+        duration: video.duration,
+        width: video.videoWidth,
+        height: video.videoHeight,
+      });
+    };
+
+    const fallar = () => {
+      if (!cerrar()) return;
+      reject(
+        new Error(
+          "No hemos podido abrir este archivo como vídeo. Expórtalo en MP4 desde tu móvil o tu editor y vuelve a intentarlo.",
+        ),
+      );
+    };
+
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+    video.onerror = fallar;
+    video.onloadedmetadata = () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        listo();
+        return;
+      }
+      // Algunos WEBM dan duración infinita hasta que se busca dentro del archivo.
+      video.ontimeupdate = () => {
+        if (video.currentTime > 0 && Number.isFinite(video.currentTime)) {
+          video.ontimeupdate = null;
+          listo();
+        }
+      };
+      video.currentTime = 1e101;
+    };
+    video.src = url;
+
+    window.setTimeout(() => {
+      if (video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) listo();
+      else fallar();
+    }, 15000);
+  });
+}
+
+// Devuelve null cuando el navegador no sabe decodificar el audio del archivo.
+async function readAudio(file) {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
   const context = new AudioContextClass();
-  let audio;
   try {
-    audio = await context.decodeAudioData(buffer);
+    const buffer = await file.arrayBuffer();
+    return await context.decodeAudioData(buffer);
+  } catch {
+    return null;
   } finally {
-    context.close();
+    context.close().catch(() => {});
   }
+}
+
+export async function analyzeVideo(file, onStep = () => {}) {
+  onStep("Leyendo el vídeo");
+  const meta = await readMetadata(file);
+  const total = meta.duration;
 
   onStep("Buscando los silencios");
+  const audio = await readAudio(file);
+
+  if (!audio) {
+    return {
+      duration: total,
+      width: meta.width,
+      height: meta.height,
+      audio: false,
+      silences: [],
+      silenceTotal: 0,
+      finalDuration: total,
+    };
+  }
+
   const channel = audio.getChannelData(0);
   const rate = audio.sampleRate;
+  const audioDuration = Math.min(audio.duration, total);
   const frameSize = Math.max(1, Math.round(rate * 0.02));
   const frames = Math.floor(channel.length / frameSize);
   const levels = new Float32Array(frames);
@@ -74,24 +158,27 @@ export async function analyzeVideo(file, onStep) {
     if (quiet && runStart === -1) runStart = i;
     if (!quiet && runStart !== -1) {
       const start = (runStart * frameSize) / rate;
-      const end = (i * frameSize) / rate;
+      const end = Math.min((i * frameSize) / rate, audioDuration);
       if (end - start >= MIN_SILENCE_SECONDS) silences.push({ start, end });
       runStart = -1;
     }
   }
   if (runStart !== -1) {
     const start = (runStart * frameSize) / rate;
-    if (audio.duration - start >= MIN_SILENCE_SECONDS) {
-      silences.push({ start, end: audio.duration });
+    if (audioDuration - start >= MIN_SILENCE_SECONDS) {
+      silences.push({ start, end: audioDuration });
     }
   }
 
-  const silenceTotal = silences.reduce((total, s) => total + (s.end - s.start), 0);
+  const silenceTotal = silences.reduce((sum, s) => sum + (s.end - s.start), 0);
   return {
-    duration: audio.duration,
+    duration: total,
+    width: meta.width,
+    height: meta.height,
+    audio: true,
     silences,
     silenceTotal,
-    finalDuration: Math.max(0, audio.duration - silenceTotal),
+    finalDuration: Math.max(0, total - silenceTotal),
   };
 }
 

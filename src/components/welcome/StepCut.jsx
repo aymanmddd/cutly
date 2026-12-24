@@ -1,20 +1,37 @@
 import SilenceTimeline from "@/components/taste/SilenceTimeline";
 import { cutList, formatClock, formatSpan } from "@/lib/videoAnalysis";
 
-export default function StepCut({ result, onMontar, onSkip }) {
+export default function StepCut({ result, onContinuar, onSkip }) {
   const segundos = Math.round(result.silenceTotal);
   const hayCortes = result.silences.length > 0;
   const finalClock = formatClock(result.duration - segundos);
 
   return (
     <div>
-      <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">Paso 2 de 3</p>
+      <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">Paso 2 de 4</p>
       <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
-        Esto es lo que <span className="italic text-flame">sobra</span>.
+        {result.audio ? (
+          <>
+            Esto es lo que <span className="italic text-flame">sobra</span>.
+          </>
+        ) : (
+          <>
+            Este vídeo no se deja <span className="italic text-flame">escuchar</span>.
+          </>
+        )}
       </h2>
 
       <div className="mt-4 rounded-3xl border border-ink/12 bg-white/60 p-5">
-        {hayCortes ? (
+        {!result.audio ? (
+          <>
+            <p className="font-display text-[2rem] leading-none">Sin detectar silencios</p>
+            <p className="mt-2 text-[13.5px] leading-snug text-ink-soft">
+              Tu navegador no puede leer el audio de este archivo, así que no cortamos por
+              silencios. El vídeo se monta tal cual, con sus {formatClock(result.duration)} y el
+              audio que ya trae.
+            </p>
+          </>
+        ) : hayCortes ? (
           <>
             <p className="flex items-baseline gap-1.5">
               <span className="font-display text-[2.7rem] leading-none">{formatSpan(segundos)}</span>
@@ -46,14 +63,13 @@ export default function StepCut({ result, onMontar, onSkip }) {
 
       <button
         type="button"
-        onClick={onMontar}
+        onClick={onContinuar}
         className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99]"
       >
-        {hayCortes ? "Quitar los silencios y montar" : "Montar y descargar"}
+        Continuar
       </button>
       <p className="mt-2 text-[11.5px] leading-snug text-ink-soft">
-        Se monta en tu propio móvil, así que tarda más o menos lo que dura el vídeo. El archivo no
-        sube a ningún sitio.
+        Ahora eliges cómo quieres el vídeo y lo montamos.
       </p>
 
       <button

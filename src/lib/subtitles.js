@@ -1,7 +1,13 @@
-const PALABRAS_POR_LINEA = 6;
+const PALABRAS_POR_LINEA = 5;
+const TAMANOS = { grandes: 0.055, discretos: 0.036, palabra: 0.065 };
+const COLORES = {
+  blanco: { relleno: "#ffffff", borde: "rgba(0,0,0,0.9)" },
+  amarillo: { relleno: "#ffe14d", borde: "rgba(0,0,0,0.9)" },
+  negro: { relleno: "#111111", borde: "rgba(255,255,255,0.9)" },
+};
+const ALTURAS = { abajo: 0.86, centro: 0.5, arriba: 0.15 };
 
-// Los subtítulos se reparten por los tramos donde suena la voz, que ya conocemos
-// del análisis del audio: así cada línea cae cerca de donde se habla.
+// Los tramos donde suena la voz ya los conocemos del análisis del audio.
 function tramosDeHabla(silences, duration) {
   const cortes = [...(silences || [])].sort((a, b) => a.start - b.start);
   const tramos = [];
@@ -14,48 +20,72 @@ function tramosDeHabla(silences, duration) {
   return tramos.length ? tramos : [{ start: 0, end: duration }];
 }
 
-export function construirCues(texto, duration, silences = []) {
-  const limpio = String(texto || "").replace(/\s+/g, " ").trim();
-  if (!limpio || !(duration > 0)) return [];
-
-  const palabras = limpio.split(" ");
-  const lineas = [];
-  for (let i = 0; i < palabras.length; i += PALABRAS_POR_LINEA) {
-    lineas.push(palabras.slice(i, i + PALABRAS_POR_LINEA).join(" "));
+// Cada trozo se transcribe por separado, así el texto de cada uno cae en su segundo exacto.
+export function construirTrozos(silences, duration, maxTrozos = 5) {
+  const tramos = tramosDeHabla(silences, duration);
+  const total = tramos.reduce((suma, tramo) => suma + (tramo.end - tramo.start), 0);
+  if (tramos.length === 1 || total <= 20) {
+    return [{ start: tramos[0].start, end: tramos[tramos.length - 1].end }];
   }
 
-  const tramos = tramosDeHabla(silences, duration);
-  const totalHabla = tramos.reduce((suma, tramo) => suma + (tramo.end - tramo.start), 0);
-  const totalLetras = lineas.reduce((suma, linea) => suma + linea.length, 0) || 1;
-  if (totalHabla < 0.2) return [];
-
-  const cues = [];
-  let indice = 0;
-  let posicion = tramos[0].start;
-
-  lineas.forEach((linea) => {
-    let restante = (linea.length / totalLetras) * totalHabla;
-    while (restante > 0.08 && indice < tramos.length) {
-      const tramo = tramos[indice];
-      if (posicion < tramo.start) posicion = tramo.start;
-      const disponible = tramo.end - posicion;
-      if (disponible <= 0.08) {
-        indice += 1;
-        posicion = tramos[indice]?.start ?? posicion;
-        continue;
-      }
-      const usar = Math.min(restante, disponible);
-      cues.push({ start: posicion, end: posicion + usar, texto: linea });
-      posicion += usar;
-      restante -= usar;
-      if (posicion >= tramo.end - 0.05) {
-        indice += 1;
-        posicion = tramos[indice]?.start ?? posicion;
-      }
+  const objetivo = total / maxTrozos;
+  const trozos = [];
+  let actual = { start: tramos[0].start, end: tramos[0].end };
+  tramos.slice(1).forEach((tramo) => {
+    if (actual.end - actual.start < objetivo) actual.end = tramo.end;
+    else {
+      trozos.push(actual);
+      actual = { start: tramo.start, end: tramo.end };
     }
   });
+  trozos.push(actual);
+  return trozos;
+}
 
+// Trozos con su texto → líneas cortas repartidas dentro de cada trozo.
+export function construirCues(trozos = []) {
+  const cues = [];
+  trozos.forEach((trozo) => {
+    const limpio = String(trozo.texto || "").replace(/\s+/g, " ").trim();
+    if (!limpio || !(trozo.end > trozo.start)) return;
+
+    const palabras = limpio.split(" ");
+    const lineas = [];
+    for (let i = 0; i < palabras.length; i += PALABRAS_POR_LINEA) {
+      lineas.push(palabras.slice(i, i + PALABRAS_POR_LINEA).join(" "));
+    }
+
+    const totalLetras = lineas.reduce((suma, linea) => suma + linea.length, 0) || 1;
+    const duracion = Math.max(0.6, trozo.end - trozo.start);
+    let cursor = trozo.start;
+
+    lineas.forEach((linea, indice) => {
+      const parte = (linea.length / totalLetras) * duracion;
+      const fin = indice === lineas.length - 1 ? trozo.end : Math.min(trozo.end, cursor + parte);
+      cues.push({ start: cursor, end: Math.max(cursor + 0.4, fin), texto: linea });
+      cursor = fin;
+    });
+  });
   return cues;
+}
+
+// Reparte una traducción completa entre los trozos, en proporción a lo que decía cada uno.
+export function repartirTraduccion(trozos = [], textoTraducido = "") {
+  const palabras = String(textoTraducido).split(/\s+/).filter(Boolean);
+  if (!palabras.length) return trozos;
+  const totalLetras = trozos.reduce((suma, trozo) => suma + (trozo.texto || "").length, 0) || 1;
+
+  let cursor = 0;
+  return trozos.map((trozo, indice) => {
+    const resto = palabras.length - cursor;
+    const cantidad =
+      indice === trozos.length - 1
+        ? resto
+        : Math.max(1, Math.round((palabras.length * (trozo.texto || "").length) / totalLetras));
+    const parte = palabras.slice(cursor, cursor + Math.min(cantidad, resto)).join(" ");
+    cursor += cantidad;
+    return { ...trozo, texto: parte };
+  });
 }
 
 function envolver(pincel, texto, anchoMaximo) {
@@ -75,32 +105,61 @@ function envolver(pincel, texto, anchoMaximo) {
   return lineas;
 }
 
-export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = "grandes") {
+export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = {}) {
   if (!cue) return;
 
+  const modo = estilo.modo || "grandes";
+  const colores = COLORES[estilo.color] || COLORES.blanco;
+  const tamano = Math.round(ancho * (TAMANOS[modo] || TAMANOS.grandes));
+
   let texto = cue.texto;
-  if (estilo === "palabra") {
+  if (modo === "palabra") {
     const palabras = cue.texto.split(" ");
     const avance = Math.min(0.999, Math.max(0, (tiempo - cue.start) / Math.max(0.25, cue.end - cue.start)));
     texto = palabras[Math.floor(avance * palabras.length)] || palabras[palabras.length - 1];
   }
 
-  const tamano = Math.round(ancho * (estilo === "discretos" ? 0.036 : 0.055));
   pincel.font = `800 ${tamano}px Manrope, system-ui, sans-serif`;
   pincel.textAlign = "center";
   pincel.textBaseline = "middle";
   pincel.lineJoin = "round";
 
-  const lineas = envolver(pincel, texto, ancho * 0.86);
-  const altoLinea = tamano * 1.25;
-  const base = alto - alto * 0.1 - (lineas.length - 1) * altoLinea;
+  const lineas = envolver(pincel, texto, ancho * 0.84);
+  const altoLinea = tamano * 1.28;
+  const bloque = lineas.length * altoLinea;
+  const centroY = alto * (ALTURAS[estilo.posicion] || ALTURAS.abajo);
+  const primera = centroY - bloque / 2 + altoLinea / 2;
+
+  if (estilo.fondo !== "no") {
+    let anchoMax = 0;
+    lineas.forEach((linea) => {
+      anchoMax = Math.max(anchoMax, pincel.measureText(linea).width);
+    });
+    const relleno = tamano * 0.42;
+    const x = (ancho - anchoMax) / 2 - relleno;
+    const y = primera - altoLinea / 2 - relleno * 0.5;
+    const w = anchoMax + relleno * 2;
+    const h = bloque + relleno;
+    const radio = Math.min(h / 2, tamano * 0.45);
+    pincel.fillStyle = "rgba(0,0,0,0.55)";
+    pincel.beginPath();
+    pincel.moveTo(x + radio, y);
+    pincel.arcTo(x + w, y, x + w, y + h, radio);
+    pincel.arcTo(x + w, y + h, x, y + h, radio);
+    pincel.arcTo(x, y + h, x, y, radio);
+    pincel.arcTo(x, y, x + w, y, radio);
+    pincel.closePath();
+    pincel.fill();
+  }
 
   lineas.forEach((linea, indice) => {
-    const y = base + indice * altoLinea;
-    pincel.lineWidth = Math.max(4, tamano * 0.18);
-    pincel.strokeStyle = "rgba(0,0,0,0.9)";
-    pincel.strokeText(linea, ancho / 2, y);
-    pincel.fillStyle = "#ffffff";
+    const y = primera + indice * altoLinea;
+    if (estilo.fondo === "no") {
+      pincel.lineWidth = Math.max(4, tamano * 0.18);
+      pincel.strokeStyle = colores.borde;
+      pincel.strokeText(linea, ancho / 2, y);
+    }
+    pincel.fillStyle = colores.relleno;
     pincel.fillText(linea, ancho / 2, y);
   });
 }

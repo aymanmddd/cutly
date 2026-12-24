@@ -7,6 +7,8 @@ export const ESTILO_POR_DEFECTO = {
   audio: "decide",
   ruido: "decide",
   audioIlegible: "decide",
+  doblaje: "decide",
+  idiomaDoblaje: "decide",
   subtitulos: "decide",
   idioma: "decide",
   estiloSub: "decide",

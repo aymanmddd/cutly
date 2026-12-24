@@ -33,8 +33,10 @@ function tramosUtiles(silences, duration) {
 export function montarVideo(file, silences, duracion, opciones = {}, onProgress = () => {}) {
   return new Promise((resolve, reject) => {
     const modoAudio = opciones.audio || "original";
-    const sinVoz = modoAudio === "quitar" || modoAudio === "musica";
-    const conMusica = modoAudio === "musica" || modoAudio === "mezcla";
+    const conDoblaje = Boolean(opciones.vozDoblada);
+    const sinVoz = conDoblaje || modoAudio === "quitar" || modoAudio === "musica";
+    const conMusica =
+      modoAudio === "musica" || modoAudio === "mezcla" || (conDoblaje && Boolean(opciones.musica));
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.src = url;
@@ -76,9 +78,17 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
     let recorder = null;
     let stream = null;
     let pistaMusica = null;
+    let fuenteDoblaje = null;
 
     const cerrar = () => {
       if (pistaMusica) pistaMusica.stop();
+      if (fuenteDoblaje) {
+        try {
+          fuenteDoblaje.stop();
+        } catch {
+          /* ya había terminado */
+        }
+      }
       if (stream) stream.getTracks().forEach((pista) => pista.stop());
       if (audioCtx.state !== "closed") audioCtx.close().catch(() => {});
       URL.revokeObjectURL(url);
@@ -167,11 +177,18 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
           });
 
         recorder.start(250);
+        if (conDoblaje && destino) {
+          fuenteDoblaje = audioCtx.createBufferSource();
+          fuenteDoblaje.buffer = opciones.vozDoblada;
+          fuenteDoblaje.connect(destino);
+          fuenteDoblaje.start();
+        }
         if (conMusica && destino) {
           pistaMusica = crearPista(audioCtx, destino, {
             bpm: opciones.bpm,
             patron: opciones.patron,
-            volumen: modoAudio === "mezcla" ? 0.18 : 0.4,
+            // Con voz doblada o mezclada la música va siempre por debajo de la voz.
+            volumen: modoAudio === "mezcla" || conDoblaje ? 0.18 : 0.4,
           });
         }
         let indice = 0;

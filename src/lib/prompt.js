@@ -1,5 +1,6 @@
 import { MIN_POR_DEFECTO } from "@/lib/videoAnalysis";
 import { elegirMusica } from "@/lib/music";
+import { IDIOMA_POR_ID, idiomaEnTexto } from "@/lib/languages";
 
 const MINIMOS = { rapido: 0.3, normal: MIN_POR_DEFECTO, tranquilo: 0.8 };
 
@@ -11,6 +12,8 @@ export function interpretarPrompt(estilo = {}) {
     audio = "decide",
     ruido = "decide",
     audioIlegible = "decide",
+    doblaje = "decide",
+    idiomaDoblaje = "decide",
     subtitulos = "decide",
     idioma = "decide",
     estiloSub = "decide",
@@ -64,23 +67,47 @@ export function interpretarPrompt(estilo = {}) {
     aplicado.push("solo música");
   }
 
+  const quiereMusica =
+    audioFinal === "musica" ||
+    audioFinal === "mezcla" ||
+    /(pon m[uú]sica|con m[uú]sica|a[ñn]ade m[uú]sica|solo m[uú]sica|m[uú]sica de fondo)/.test(t);
+
   // Ruido de fondo.
   let limpiarRuido = ruido === "decide" ? true : ruido === "limpiar";
   if (/(limpia|quita el ruido|ruido de fondo|sin ruido)/.test(t)) limpiarRuido = true;
   if (/(deja el ruido|no toques el audio|tal cual)/.test(t)) limpiarRuido = false;
-  if (limpiarRuido) aplicado.push("audio más limpio");
 
-  // Subtítulos: hoy se guardan, no se queman en el vídeo.
+  // Doblaje: se sustituye la voz por una traducción sintética.
+  const idiomaEscrito = idiomaEnTexto(texto);
+  const pideTraducir = /(traduce|traducir|traducci|doblaje|dobla)/.test(t);
+  const doblajeActivo = doblaje === "si" || (pideTraducir && Boolean(idiomaEscrito));
+  let idiomaDoblar = idiomaDoblaje === "decide" ? "es" : idiomaDoblaje;
+  if (doblajeActivo && idiomaEscrito) idiomaDoblar = idiomaEscrito.id;
+  if (doblajeActivo) {
+    // Con voz nueva el audio original no entra y el filtro de ruido no pinta nada.
+    audioFinal = "doblaje";
+    limpiarRuido = false;
+    const limpio = aplicado.filter((linea) => !/audio|música/i.test(linea));
+    aplicado.length = 0;
+    aplicado.push(...limpio, `voz doblada al ${(IDIOMA_POR_ID[idiomaDoblar]?.label || idiomaDoblar).toLowerCase()}`);
+    if (quiereMusica) aplicado.push("música por debajo de la voz");
+  } else if (limpiarRuido) {
+    aplicado.push("audio más limpio");
+  }
+
+  // Subtítulos: hoy se guardan, no se queman en el vídeo. Con doblaje van en el idioma nuevo.
   let subs = subtitulos === "si";
   if (/sin subt[ií]tulos/.test(t)) subs = false;
   else if (/subt[ií]tul/.test(t)) subs = true;
-  const idiomaFinal = /ingl[eé]s|english/.test(t)
-    ? "en"
-    : /portugu[eé]s/.test(t)
-      ? "pt"
-      : idioma === "decide"
-        ? "es"
-        : idioma;
+  const idiomaFinal = doblajeActivo
+    ? idiomaDoblar
+    : /ingl[eé]s|english/.test(t)
+      ? "en"
+      : /portugu[eé]s/.test(t)
+        ? "pt"
+        : idioma === "decide"
+          ? "es"
+          : idioma;
   const estiloSubFinal = estiloSub === "decide" ? "grandes" : estiloSub;
   if (subs) {
     avisos.push(
@@ -99,7 +126,7 @@ export function interpretarPrompt(estilo = {}) {
   const audioIlegibleFinal = audioIlegible === "decide" ? "silencio" : audioIlegible;
 
   // Música y energía.
-  const conMusica = audioFinal === "musica" || audioFinal === "mezcla";
+  const conMusica = doblajeActivo ? quiereMusica : audioFinal === "musica" || audioFinal === "mezcla";
   const musica = conMusica ? elegirMusica({ texto, tono, ritmo: ritmoFinal, energia }) : null;
   if (musica) aplicado.push(`música ${musica.estilo.toLowerCase()}`);
 
@@ -112,6 +139,9 @@ export function interpretarPrompt(estilo = {}) {
   if (/(corta el principio|corta el final|quita el principio|quita el final)/.test(t)) {
     avisos.push("El corte del principio y del final todavía se hace a mano: aquí solo quitamos silencios.");
   }
+  if (doblajeActivo) {
+    avisos.push("La voz doblada es sintética, no la tuya, y la boca no queda sincronizada.");
+  }
 
   return {
     audio: audioFinal,
@@ -121,6 +151,7 @@ export function interpretarPrompt(estilo = {}) {
     objetivo,
     limpiarRuido,
     formato: formatoFinal,
+    doblaje: { activo: doblajeActivo, idioma: idiomaDoblar },
     subtitulos: { activo: subs, idioma: idiomaFinal, estilo: estiloSubFinal },
     audioIlegible: audioIlegibleFinal,
     musica,

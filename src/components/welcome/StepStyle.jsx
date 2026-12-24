@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { interpretarPrompt } from "@/lib/prompt";
+import { IDIOMAS } from "@/lib/languages";
 import PreguntaGrupo from "@/components/welcome/PreguntaGrupo";
 
 const DECIDE = { id: "decide", label: "Que decida Cutly" };
@@ -9,6 +10,12 @@ const AUDIO = [
   { id: "mezcla", label: "Voz + música de fondo" },
   { id: "musica", label: "Solo música" },
   { id: "quitar", label: "Sin audio" },
+  DECIDE,
+];
+
+const DOBLAJE = [
+  { id: "si", label: "Sí, traducir" },
+  { id: "no", label: "No" },
   DECIDE,
 ];
 
@@ -78,12 +85,18 @@ const TONO = [
   { id: "divertido", label: "Divertido" },
 ];
 
-export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
+export default function StepStyle({ inicial, onListo, onVolver, trabajando, puedeDoblar, doblaje, onDoblar }) {
   const [estilo, setEstilo] = useState(inicial);
   const plan = useMemo(() => interpretarPrompt(estilo), [estilo]);
 
   const cambiar = (campo) => (valor) => setEstilo((actual) => ({ ...actual, [campo]: valor }));
-  const conMusica = plan.audio === "musica" || plan.audio === "mezcla";
+  const idiomaDoblar = estilo.idiomaDoblaje === "decide" ? "es" : estilo.idiomaDoblaje;
+  const preparandoVoz = puedeDoblar && estilo.doblaje === "si" && doblaje?.estado === "preparando";
+  const conMusica = Boolean(plan.musica);
+
+  useEffect(() => {
+    if (puedeDoblar && estilo.doblaje === "si") onDoblar(idiomaDoblar);
+  }, [estilo.doblaje, idiomaDoblar, puedeDoblar]);
 
   return (
     <div>
@@ -104,6 +117,57 @@ export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
           valor={estilo.audio}
           onElegir={cambiar("audio")}
         />
+
+        <PreguntaGrupo
+          titulo="¿Quieres traducir la voz?"
+          ayuda={
+            puedeDoblar
+              ? "Doblamos lo que dices a otro idioma con una voz sintética."
+              : "Este vídeo no se puede doblar: no leemos su voz. Usa las otras opciones de audio."
+          }
+          opciones={puedeDoblar ? DOBLAJE : [{ id: "no", label: "No" }]}
+          valor={puedeDoblar ? estilo.doblaje : "no"}
+          onElegir={cambiar("doblaje")}
+        />
+
+        {puedeDoblar && estilo.doblaje === "si" && (
+          <div className="rounded-2xl border border-ink/12 bg-white px-3.5 py-3">
+            <label
+              htmlFor="idioma-doblaje"
+              className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft"
+            >
+              Idioma del doblaje
+            </label>
+            <select
+              id="idioma-doblaje"
+              value={estilo.idiomaDoblaje}
+              onChange={(event) => cambiar("idiomaDoblaje")(event.target.value)}
+              className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-[13.5px] font-bold text-ink focus:border-flame focus:outline-none"
+            >
+              <option value="decide">Que decida Cutly (español)</option>
+              {IDIOMAS.map((idioma) => (
+                <option key={idioma.id} value={idioma.id}>
+                  {idioma.label}
+                </option>
+              ))}
+            </select>
+
+            <p className="mt-2 text-[11.5px] leading-snug text-ink-soft">
+              La voz doblada es sintética: no es tu voz y la boca no queda sincronizada. Al doblar
+              no cortamos silencios, porque la voz nueva lleva su propio ritmo.
+            </p>
+
+            {doblaje?.estado === "preparando" && (
+              <p className="mt-2 text-[12px] font-extrabold text-flame">Preparando la voz doblada…</p>
+            )}
+            {doblaje?.estado === "listo" && (
+              <p className="mt-2 text-[12px] font-extrabold text-ink">Voz doblada lista.</p>
+            )}
+            {doblaje?.estado === "error" && (
+              <p className="mt-2 text-[12px] font-extrabold text-flame">{doblaje.mensaje}</p>
+            )}
+          </div>
+        )}
 
         <PreguntaGrupo
           titulo="El ruido de fondo"
@@ -131,6 +195,7 @@ export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
           <>
             <PreguntaGrupo
               titulo="En qué idioma"
+              ayuda={estilo.doblaje === "si" ? "Con doblaje salen en el idioma de la voz." : undefined}
               opciones={IDIOMA}
               valor={estilo.idioma}
               onElegir={cambiar("idioma")}
@@ -226,11 +291,11 @@ export default function StepStyle({ inicial, onListo, onVolver, trabajando }) {
 
       <button
         type="button"
-        disabled={trabajando}
+        disabled={trabajando || preparandoVoz}
         onClick={() => onListo(estilo)}
         className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99] disabled:opacity-70"
       >
-        {trabajando ? "Comprobando…" : "Montar mi vídeo"}
+        {preparandoVoz ? "Preparando la voz…" : trabajando ? "Comprobando…" : "Montar mi vídeo"}
       </button>
 
       <button

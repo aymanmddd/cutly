@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import Wordmark from "@/components/landing/Wordmark";
@@ -15,7 +15,9 @@ import { interpretarPrompt } from "@/lib/prompt";
 import { montarVideo } from "@/lib/trimVideo";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
 import { deviceHash } from "@/lib/deviceFingerprint";
-import { claimVideo, getEntitlement } from "@/lib/server-fns";
+import { extraerAudioParaSubir, descargarVoz } from "@/lib/dubAudio";
+import { base44 } from "@/api/base44Client";
+import { claimVideo, doblarVoz, getEntitlement } from "@/lib/server-fns";
 import SiteFooter from "@/components/SiteFooter";
 import { medir } from "@/lib/analytics";
 
@@ -55,12 +57,67 @@ function Bienvenida() {
   const [cuenta, setCuenta] = useState(null);
   const [bloqueo, setBloqueo] = useState(null);
   const [reclamando, setReclamando] = useState(false);
+  const [doblaje, setDoblaje] = useState({ estado: "idle", idioma: null, voz: null, mensaje: "" });
 
   useEffect(() => {
     leerCuenta()
       .then(setCuenta)
       .catch(() => {});
   }, []);
+
+  // Transcripción + traducción + voz sintética. Se prepara antes de montar
+  // para que el toque de «Montar mi vídeo» no se pierda esperando a la red.
+  const doblajeEnCurso = useRef(false);
+  const doblajePendiente = useRef(null);
+
+  const hacerDoblaje = async (idioma) => {
+    setDoblaje({ estado: "preparando", idioma, voz: null, mensaje: "" });
+    try {
+      const audio = await extraerAudioParaSubir(archivo);
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: audio });
+      const salida = await doblarVoz({ data: { fileUri: file_uri, idioma } });
+      if (!salida?.ok) {
+        setDoblaje({
+          estado: "error",
+          idioma,
+          voz: null,
+          mensaje: salida?.error || "No hemos podido doblar este vídeo.",
+        });
+        return;
+      }
+      const voz = await descargarVoz(salida.url);
+      setDoblaje({ estado: "listo", idioma, voz, mensaje: "" });
+    } catch {
+      setDoblaje({
+        estado: "error",
+        idioma,
+        voz: null,
+        mensaje: "No hemos podido doblar este vídeo. Prueba con otra opción de audio.",
+      });
+    }
+  };
+
+  // Si cambia el idioma mientras se prepara, el nuevo se hace al terminar el anterior.
+  const prepararDoblaje = async (idioma) => {
+    if (!archivo || !result?.audio) return;
+    if (doblajeEnCurso.current) {
+      doblajePendiente.current = idioma;
+      return;
+    }
+    if (doblaje.estado === "listo" && doblaje.idioma === idioma) return;
+
+    doblajeEnCurso.current = true;
+    let objetivo = idioma;
+    try {
+      while (objetivo) {
+        doblajePendiente.current = null;
+        await hacerDoblaje(objetivo);
+        objetivo = doblajePendiente.current;
+      }
+    } finally {
+      doblajeEnCurso.current = false;
+    }
+  };
 
   const montaje = versiones[activa] || null;
   const nombre = (user?.full_name || "").trim().split(" ")[0];
@@ -85,6 +142,7 @@ function Bienvenida() {
       setActiva(0);
       setComparando(false);
       setCobrado(false);
+      setDoblaje({ estado: "idle", idioma: null, voz: null, mensaje: "" });
       setAnalizando(false);
 
       // El vídeo gratis se comprueba aquí, al subirlo: así el montaje arranca sin esperas
@@ -126,10 +184,24 @@ function Bienvenida() {
     setEstilo(nuevoEstilo);
     guardarEstilo(nuevoEstilo).catch(() => {});
     const plan = interpretarPrompt(nuevoEstilo);
+    // Sin voz legible no hay nada que doblar: se cae a las otras opciones de audio.
+    const quiereDoblaje = plan.doblaje.activo && Boolean(result.audio);
+    const doblajeListo = doblaje.estado === "listo" && doblaje.idioma === plan.doblaje.idioma;
+    if (quiereDoblaje && !doblajeListo) return;
+    const conDoblaje = quiereDoblaje && doblajeListo;
+
     const corte = filtrarSilencios(result.silencesAll || result.silences, plan.minSilencio);
+    // Con voz doblada no cortamos silencios: la voz nueva lleva su propio ritmo.
+    const cortes = conDoblaje ? [] : corte.silences;
     // Si el navegador no pudo leer el audio, manda la respuesta de «audio ilegible».
-    const modoAudio = result.audio ? plan.audio : plan.audioIlegible === "musica" ? "musica" : "quitar";
-    const total = Math.max(0, result.duration - corte.silenceTotal);
+    const modoAudio = conDoblaje
+      ? "doblaje"
+      : result.audio
+        ? plan.audio
+        : plan.audioIlegible === "musica"
+          ? "musica"
+          : "quitar";
+    const total = Math.max(0, result.duration - (conDoblaje ? 0 : corte.silenceTotal));
     const avisos = [...plan.avisos];
     if (plan.objetivo && total > plan.objetivo + 1) {
       avisos.push(
@@ -144,10 +216,11 @@ function Bienvenida() {
 
     montarVideo(
       archivo,
-      corte.silences,
+      cortes,
       result.duration,
       {
         audio: modoAudio,
+        vozDoblada: conDoblaje ? doblaje.voz : null,
         formato: plan.formato,
         limpiarRuido: plan.limpiarRuido,
         musica: plan.musica?.estilo,
@@ -160,6 +233,7 @@ function Bienvenida() {
         const version = {
           url: URL.createObjectURL(salida.blob),
           estilo: nuevoEstilo,
+          doblaje: conDoblaje ? plan.doblaje.idioma : null,
           tipo: salida.tipo,
           duracion: salida.duration,
           musica: salida.musica,
@@ -202,6 +276,7 @@ function Bienvenida() {
     setActiva(0);
     setComparando(false);
     setCobrado(false);
+    setDoblaje({ estado: "idle", idioma: null, voz: null, mensaje: "" });
     setErrorMontaje("");
     setProgreso(0);
     setPaso(1);
@@ -329,6 +404,9 @@ function Bienvenida() {
             <StepStyle
               inicial={estilo}
               trabajando={montando}
+              puedeDoblar={Boolean(result?.audio)}
+              doblaje={doblaje}
+              onDoblar={prepararDoblaje}
               onListo={montar}
               onVolver={() => setPaso(2)}
             />

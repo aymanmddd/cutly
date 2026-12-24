@@ -50,7 +50,7 @@ export const PLANS = [
     suffix: "/mes",
     period: "month",
     videos: "Hasta 40 vídeos al mes",
-    recommended: true,
+    videosPerMonth: 40,
   },
   {
     id: "ilimitado",
@@ -59,6 +59,7 @@ export const PLANS = [
     suffix: "/mes",
     period: "month",
     videos: "Vídeos sin límite",
+    recommended: true,
   },
   {
     id: "anual",
@@ -67,6 +68,7 @@ export const PLANS = [
     suffix: "/año",
     period: "year",
     videos: "Vídeos sin límite, dos meses gratis",
+    recommended: true,
   },
 ];
 
@@ -85,4 +87,18 @@ export function dailyPrice(plan) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+}
+
+// Lo que cuesta de verdad: por vídeo cuando el plan va por número de vídeos,
+// por día cuando solo se paga tiempo.
+export function unitPrice(plan) {
+  if (plan.videosPerMonth) {
+    const perVideo = (plan.price / plan.videosPerMonth).toLocaleString("es-ES", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${perVideo} € por vídeo`;
+  }
+  const daily = dailyPrice(plan);
+  return daily ? `${daily} € al día` : null;
 }

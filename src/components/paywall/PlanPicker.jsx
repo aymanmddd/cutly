@@ -1,11 +1,11 @@
-import { dailyPrice, formatPrice } from "@/lib/planStore";
+import { formatPrice, unitPrice } from "@/lib/planStore";
 
 export default function PlanPicker({ plans, selected, onSelect }) {
   return (
     <div className="space-y-2.5">
       {plans.map((plan) => {
         const active = plan.id === selected;
-        const daily = dailyPrice(plan);
+        const unit = unitPrice(plan);
         return (
           <button
             key={plan.id}
@@ -35,7 +35,7 @@ export default function PlanPicker({ plans, selected, onSelect }) {
                 <span className="text-[11px] font-bold text-ink-soft">{plan.suffix}</span>
               </span>
               <span className="mt-1 block text-[11px] font-bold text-ink-soft">
-                {daily ? `${daily} € al día` : "Pago único"}
+                {unit || "Pago único"}
               </span>
             </span>
           </button>

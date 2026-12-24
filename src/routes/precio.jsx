@@ -5,7 +5,7 @@ import PlanPicker from "@/components/paywall/PlanPicker";
 import CardForm from "@/components/paywall/CardForm";
 import Guarantee from "@/components/paywall/Guarantee";
 import Faq from "@/components/paywall/Faq";
-import { PLANS, dailyPrice, formatPrice, readRecap, readTaste } from "@/lib/planStore";
+import { PLANS, formatPrice, readRecap, readTaste, unitPrice } from "@/lib/planStore";
 import { formatHours } from "@/lib/quiz";
 import { formatClock, formatSpan } from "@/lib/videoAnalysis";
 import SiteFooter from "@/components/SiteFooter";
@@ -36,7 +36,7 @@ function Precio() {
   }, []);
 
   const plan = PLANS.find((item) => item.id === planId);
-  const daily = dailyPrice(plan);
+  const unit = unitPrice(plan);
   const silenceSeconds = taste ? Math.round(taste.silenceTotal) : 0;
 
   return (
@@ -89,7 +89,7 @@ function Precio() {
               Hoy se te van {formatHours(recap.hoursToday)} al mes montando
               {recap.euros > 0 ? `, y ${recap.euros} €` : ""}. Con {plan.name},{" "}
               {formatPrice(plan.price)} €{plan.suffix}
-              {daily ? `: ${daily} € al día` : ""}.
+              {unit ? `: ${unit}` : ""}.
             </p>
           </div>
         )}

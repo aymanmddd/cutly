@@ -51,6 +51,12 @@ function Privacidad() {
           La medición del sitio: contamos visitas y pasos del proceso (por ejemplo, cuántas personas
           terminan el cuestionario) sin identificarte.
         </p>
+        <p>
+          Una huella técnica de tu navegador y tu dirección IP, convertidas en un código que no
+          permite identificarte, solo para comprobar si el vídeo gratis de ese dispositivo o esa
+          conexión ya se ha usado. La base legal es el interés legítimo en evitar el abuso del plan
+          gratuito (artículo 6.1.f del RGPD).
+        </p>
       </Seccion>
 
       <Seccion titulo="Para qué y con qué base legal">

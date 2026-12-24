@@ -1,13 +1,18 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import Wordmark from "@/components/landing/Wordmark";
 import SetupProgress from "@/components/welcome/SetupProgress";
 import StepUpload from "@/components/welcome/StepUpload";
 import StepCut from "@/components/welcome/StepCut";
 import StepFinish from "@/components/welcome/StepFinish";
+import FreeCredit from "@/components/welcome/FreeCredit";
+import SinCreditos from "@/components/welcome/SinCreditos";
 import { guardarPasos, leerProgreso, marcarHecho, pasoInicial } from "@/lib/onboarding";
 import { analyzeVideo } from "@/lib/videoAnalysis";
 import { montarVideo } from "@/lib/trimVideo";
+import { deviceHash } from "@/lib/deviceFingerprint";
+import { claimVideo, getEntitlement } from "@/lib/server-fns";
 import SiteFooter from "@/components/SiteFooter";
 import { medir } from "@/lib/analytics";
 
@@ -23,6 +28,9 @@ export const Route = createFileRoute("/_authed/bienvenida")({
 
 function Bienvenida() {
   const { user } = Route.useRouteContext();
+  const navigate = useNavigate();
+  const leerCuenta = useServerFn(getEntitlement);
+  const reclamarVideo = useServerFn(claimVideo);
   const inicial = leerProgreso(user);
 
   const [resueltos, setResueltos] = useState(inicial.pasos);
@@ -37,6 +45,15 @@ function Bienvenida() {
   const [progreso, setProgreso] = useState(0);
   const [montaje, setMontaje] = useState(null);
   const [errorMontaje, setErrorMontaje] = useState("");
+  const [cuenta, setCuenta] = useState(null);
+  const [bloqueo, setBloqueo] = useState(null);
+  const [reclamando, setReclamando] = useState(false);
+
+  useEffect(() => {
+    leerCuenta()
+      .then(setCuenta)
+      .catch(() => {});
+  }, []);
 
   const nombre = (user?.full_name || "").trim().split(" ")[0];
   const recienLlegado = resueltos.length === 0 && !hecho;
@@ -66,7 +83,23 @@ function Bienvenida() {
   };
 
   const handleMontar = async () => {
-    if (!archivo || !result) return;
+    if (!archivo || !result || reclamando) return;
+    setReclamando(true);
+    setErrorMontaje("");
+    try {
+      const permiso = await reclamarVideo({ data: { deviceHash: await deviceHash() } });
+      setCuenta(permiso);
+      if (!permiso.allowed) {
+        setBloqueo(permiso.reason);
+        setReclamando(false);
+        return;
+      }
+    } catch {
+      setReclamando(false);
+      setErrorMontaje("No hemos podido comprobar tu vídeo gratis. Inténtalo otra vez.");
+      return;
+    }
+    setReclamando(false);
     setPaso(3);
     setMontando(true);
     setProgreso(0);
@@ -95,6 +128,10 @@ function Bienvenida() {
   };
 
   const empezarOtro = () => {
+    if (cuenta && cuenta.plan === "free" && cuenta.freeLeft === 0) {
+      navigate({ to: "/precio" });
+      return;
+    }
     setArchivo(null);
     setResult(null);
     setMontaje(null);
@@ -106,8 +143,9 @@ function Bienvenida() {
   return (
     <main className="min-h-[100dvh] bg-paper text-ink">
       <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-6 sm:px-8 md:pt-10">
-        <header>
+        <header className="flex items-center justify-between gap-3">
           <Wordmark />
+          <FreeCredit cuenta={cuenta} />
         </header>
 
         {recienLlegado && (
@@ -125,6 +163,12 @@ function Bienvenida() {
         {!hecho && (
           <div className={recienLlegado ? "mt-6" : "mt-8"}>
             <SetupProgress actual={paso} resueltos={resueltos} onIr={setPaso} />
+          </div>
+        )}
+
+        {!hecho && bloqueo && (
+          <div className="mt-6">
+            <SinCreditos motivo={bloqueo} />
           </div>
         )}
 
@@ -172,7 +216,7 @@ function Bienvenida() {
             </div>
           )}
 
-          {!hecho && paso === 1 && (
+          {!hecho && !bloqueo && paso === 1 && (
             <div>
               <StepUpload
                 onFile={handleFile}
@@ -191,7 +235,7 @@ function Bienvenida() {
             </div>
           )}
 
-          {!hecho && paso === 2 &&
+          {!hecho && !bloqueo && paso === 2 &&
             (result ? (
               <StepCut
                 result={result}
@@ -220,7 +264,7 @@ function Bienvenida() {
               </div>
             ))}
 
-          {!hecho && paso === 3 && (
+          {!hecho && !bloqueo && paso === 3 && (
             <StepFinish
               montando={montando}
               progreso={progreso}

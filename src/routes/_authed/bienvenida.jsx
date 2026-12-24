@@ -16,8 +16,9 @@ import { montarVideo } from "@/lib/trimVideo";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
 import { deviceHash } from "@/lib/deviceFingerprint";
 import { extraerAudioParaSubir, descargarVoz } from "@/lib/dubAudio";
+import { construirCues } from "@/lib/subtitles";
 import { base44 } from "@/api/base44Client";
-import { claimVideo, doblarVoz, getEntitlement } from "@/lib/server-fns";
+import { claimVideo, generarVoz, getEntitlement, transcribirVoz, traducirTexto } from "@/lib/server-fns";
 import SiteFooter from "@/components/SiteFooter";
 import { medir } from "@/lib/analytics";
 
@@ -58,6 +59,7 @@ function Bienvenida() {
   const [bloqueo, setBloqueo] = useState(null);
   const [reclamando, setReclamando] = useState(false);
   const [doblaje, setDoblaje] = useState({ estado: "idle", idioma: null, voz: null, mensaje: "" });
+  const [subtitulosPrep, setSubtitulosPrep] = useState({ estado: "idle", idioma: null, cues: [], mensaje: "" });
 
   useEffect(() => {
     leerCuenta()
@@ -65,34 +67,100 @@ function Bienvenida() {
       .catch(() => {});
   }, []);
 
-  // Transcripción + traducción + voz sintética. Se prepara antes de montar
-  // para que el toque de «Montar mi vídeo» no se pierda esperando a la red.
+  // La transcripción se hace una vez por vídeo y sirve para doblar y para subtitular.
+  const transcripcionRef = useRef(null);
+
+  const asegurarTranscripcion = () => {
+    if (!transcripcionRef.current) {
+      transcripcionRef.current = (async () => {
+        const audio = await extraerAudioParaSubir(archivo);
+        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: audio });
+        const salida = await transcribirVoz({ data: { fileUri: file_uri } });
+        if (!salida?.ok) throw new Error(salida?.error || "No hemos podido transcribir este vídeo.");
+        return salida.texto;
+      })().catch((error) => {
+        transcripcionRef.current = null;
+        throw error;
+      });
+    }
+    return transcripcionRef.current;
+  };
+
   const doblajeEnCurso = useRef(false);
   const doblajePendiente = useRef(null);
+  const subtitulosEnCurso = useRef(false);
+  const subtitulosPendiente = useRef(null);
 
   const hacerDoblaje = async (idioma) => {
     setDoblaje({ estado: "preparando", idioma, voz: null, mensaje: "" });
     try {
-      const audio = await extraerAudioParaSubir(archivo);
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: audio });
-      const salida = await doblarVoz({ data: { fileUri: file_uri, idioma } });
+      const original = await asegurarTranscripcion();
+      const traduccion = await traducirTexto({ data: { texto: original.slice(0, 5000), idioma } });
+      if (!traduccion?.ok) {
+        setDoblaje({
+          estado: "error",
+          idioma,
+          voz: null,
+          mensaje: traduccion?.error || "No hemos podido traducir la voz.",
+        });
+        return;
+      }
+      const salida = await generarVoz({ data: { texto: traduccion.texto.slice(0, 4500), idioma } });
       if (!salida?.ok) {
         setDoblaje({
           estado: "error",
           idioma,
           voz: null,
-          mensaje: salida?.error || "No hemos podido doblar este vídeo.",
+          mensaje: salida?.error || "No hemos podido generar la voz doblada.",
         });
         return;
       }
       const voz = await descargarVoz(salida.url);
       setDoblaje({ estado: "listo", idioma, voz, mensaje: "" });
-    } catch {
+    } catch (error) {
       setDoblaje({
         estado: "error",
         idioma,
         voz: null,
-        mensaje: "No hemos podido doblar este vídeo. Prueba con otra opción de audio.",
+        mensaje: error?.message || "No hemos podido doblar este vídeo. Prueba con otra opción de audio.",
+      });
+    }
+  };
+
+  const hacerSubtitulos = async (idioma) => {
+    setSubtitulosPrep({ estado: "preparando", idioma, cues: [], mensaje: "" });
+    try {
+      let texto = await asegurarTranscripcion();
+      if (idioma !== "video") {
+        const traduccion = await traducirTexto({ data: { texto: texto.slice(0, 5000), idioma } });
+        if (!traduccion?.ok) {
+          setSubtitulosPrep({
+            estado: "error",
+            idioma,
+            cues: [],
+            mensaje: traduccion?.error || "No hemos podido traducir los subtítulos.",
+          });
+          return;
+        }
+        texto = traduccion.texto;
+      }
+      const cues = construirCues(texto, result.duration, result.silencesAll || []);
+      if (!cues.length) {
+        setSubtitulosPrep({
+          estado: "error",
+          idioma,
+          cues: [],
+          mensaje: "No hemos podido repartir los subtítulos por el vídeo.",
+        });
+        return;
+      }
+      setSubtitulosPrep({ estado: "listo", idioma, cues, mensaje: "" });
+    } catch (error) {
+      setSubtitulosPrep({
+        estado: "error",
+        idioma,
+        cues: [],
+        mensaje: error?.message || "No hemos podido preparar los subtítulos.",
       });
     }
   };
@@ -116,6 +184,27 @@ function Bienvenida() {
       }
     } finally {
       doblajeEnCurso.current = false;
+    }
+  };
+
+  const prepararSubtitulos = async (idioma) => {
+    if (!archivo || !result?.audio) return;
+    if (subtitulosEnCurso.current) {
+      subtitulosPendiente.current = idioma;
+      return;
+    }
+    if (subtitulosPrep.estado === "listo" && subtitulosPrep.idioma === idioma) return;
+
+    subtitulosEnCurso.current = true;
+    let objetivo = idioma;
+    try {
+      while (objetivo) {
+        subtitulosPendiente.current = null;
+        await hacerSubtitulos(objetivo);
+        objetivo = subtitulosPendiente.current;
+      }
+    } finally {
+      subtitulosEnCurso.current = false;
     }
   };
 
@@ -143,6 +232,8 @@ function Bienvenida() {
       setComparando(false);
       setCobrado(false);
       setDoblaje({ estado: "idle", idioma: null, voz: null, mensaje: "" });
+      setSubtitulosPrep({ estado: "idle", idioma: null, cues: [], mensaje: "" });
+      transcripcionRef.current = null;
       setAnalizando(false);
 
       // El vídeo gratis se comprueba aquí, al subirlo: así el montaje arranca sin esperas
@@ -203,6 +294,17 @@ function Bienvenida() {
           : "quitar";
     const total = Math.max(0, result.duration - (conDoblaje ? 0 : corte.silenceTotal));
     const avisos = [...plan.avisos];
+    const cuesSub =
+      plan.subtitulos.activo &&
+      subtitulosPrep.estado === "listo" &&
+      subtitulosPrep.idioma === plan.subtitulos.idioma
+        ? subtitulosPrep.cues
+        : [];
+    if (plan.subtitulos.activo && !cuesSub.length) {
+      avisos.push(
+        subtitulosPrep.mensaje || "No hemos podido preparar los subtítulos: esta versión sale sin ellos.",
+      );
+    }
     if (plan.objetivo && total > plan.objetivo + 1) {
       avisos.push(
         `Tu objetivo son ${plan.objetivo} s y este montaje dura ${Math.round(total)} s: aquí solo quitamos silencios, así que tendrás que grabar más corto para llegar.`,
@@ -221,6 +323,8 @@ function Bienvenida() {
       {
         audio: modoAudio,
         vozDoblada: conDoblaje ? doblaje.voz : null,
+        subtitulos: cuesSub,
+        estiloSub: plan.subtitulos.estilo,
         formato: plan.formato,
         limpiarRuido: plan.limpiarRuido,
         musica: plan.musica?.estilo,
@@ -234,6 +338,7 @@ function Bienvenida() {
           url: URL.createObjectURL(salida.blob),
           estilo: nuevoEstilo,
           doblaje: conDoblaje ? plan.doblaje.idioma : null,
+          subtitulos: cuesSub.length,
           tipo: salida.tipo,
           duracion: salida.duration,
           musica: salida.musica,
@@ -277,6 +382,8 @@ function Bienvenida() {
     setComparando(false);
     setCobrado(false);
     setDoblaje({ estado: "idle", idioma: null, voz: null, mensaje: "" });
+    setSubtitulosPrep({ estado: "idle", idioma: null, cues: [], mensaje: "" });
+    transcripcionRef.current = null;
     setErrorMontaje("");
     setProgreso(0);
     setPaso(1);
@@ -407,6 +514,8 @@ function Bienvenida() {
               puedeDoblar={Boolean(result?.audio)}
               doblaje={doblaje}
               onDoblar={prepararDoblaje}
+              subtitulosPrep={subtitulosPrep}
+              onSubtitulos={prepararSubtitulos}
               onListo={montar}
               onVolver={() => setPaso(2)}
             />

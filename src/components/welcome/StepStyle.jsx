@@ -37,13 +37,6 @@ const SUBTITULOS = [
   DECIDE,
 ];
 
-const IDIOMA = [
-  { id: "es", label: "Español" },
-  { id: "en", label: "Inglés" },
-  { id: "pt", label: "Portugués" },
-  DECIDE,
-];
-
 const ESTILO_SUB = [
   { id: "grandes", label: "Grandes y llamativos" },
   { id: "discretos", label: "Discretos" },
@@ -85,18 +78,34 @@ const TONO = [
   { id: "divertido", label: "Divertido" },
 ];
 
-export default function StepStyle({ inicial, onListo, onVolver, trabajando, puedeDoblar, doblaje, onDoblar }) {
+export default function StepStyle({
+  inicial,
+  onListo,
+  onVolver,
+  trabajando,
+  puedeDoblar,
+  doblaje,
+  onDoblar,
+  subtitulosPrep,
+  onSubtitulos,
+}) {
   const [estilo, setEstilo] = useState(inicial);
   const plan = useMemo(() => interpretarPrompt(estilo), [estilo]);
 
   const cambiar = (campo) => (valor) => setEstilo((actual) => ({ ...actual, [campo]: valor }));
   const idiomaDoblar = estilo.idiomaDoblaje === "decide" ? "es" : estilo.idiomaDoblaje;
+  const idiomaSubs = estilo.idioma === "decide" ? "video" : estilo.idioma;
   const preparandoVoz = puedeDoblar && estilo.doblaje === "si" && doblaje?.estado === "preparando";
+  const preparandoSubs = puedeDoblar && estilo.subtitulos === "si" && subtitulosPrep?.estado === "preparando";
   const conMusica = Boolean(plan.musica);
 
   useEffect(() => {
     if (puedeDoblar && estilo.doblaje === "si") onDoblar(idiomaDoblar);
   }, [estilo.doblaje, idiomaDoblar, puedeDoblar]);
+
+  useEffect(() => {
+    if (puedeDoblar && estilo.subtitulos === "si") onSubtitulos(idiomaSubs);
+  }, [estilo.subtitulos, idiomaSubs, puedeDoblar]);
 
   return (
     <div>
@@ -193,13 +202,50 @@ export default function StepStyle({ inicial, onListo, onVolver, trabajando, pued
 
         {estilo.subtitulos === "si" && (
           <>
-            <PreguntaGrupo
-              titulo="En qué idioma"
-              ayuda={estilo.doblaje === "si" ? "Con doblaje salen en el idioma de la voz." : undefined}
-              opciones={IDIOMA}
-              valor={estilo.idioma}
-              onElegir={cambiar("idioma")}
-            />
+            <div className="rounded-2xl border border-ink/12 bg-white px-3.5 py-3">
+              <label
+                htmlFor="idioma-subs"
+                className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft"
+              >
+                Idioma de los subtítulos
+              </label>
+              <select
+                id="idioma-subs"
+                value={estilo.idioma}
+                onChange={(event) => cambiar("idioma")(event.target.value)}
+                className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-[13.5px] font-bold text-ink focus:border-flame focus:outline-none"
+              >
+                <option value="video">El mismo idioma del vídeo</option>
+                <option value="decide">Que decida Cutly</option>
+                {IDIOMAS.map((idioma) => (
+                  <option key={idioma.id} value={idioma.id}>
+                    {idioma.label}
+                  </option>
+                ))}
+              </select>
+
+              <p className="mt-2 text-[11.5px] leading-snug text-ink-soft">
+                {puedeDoblar
+                  ? "Transcribimos la voz y, si eliges otro idioma, traducimos solo el texto de los subtítulos."
+                  : "Este vídeo no se puede transcribir: no leemos su voz, así que no habrá subtítulos."}
+              </p>
+              {estilo.doblaje === "si" && puedeDoblar && (
+                <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  Con doblaje salen en el idioma de la voz nueva.
+                </p>
+              )}
+
+              {subtitulosPrep?.estado === "preparando" && (
+                <p className="mt-2 text-[12px] font-extrabold text-flame">Preparando los subtítulos…</p>
+              )}
+              {subtitulosPrep?.estado === "listo" && (
+                <p className="mt-2 text-[12px] font-extrabold text-ink">Subtítulos listos.</p>
+              )}
+              {subtitulosPrep?.estado === "error" && (
+                <p className="mt-2 text-[12px] font-extrabold text-flame">{subtitulosPrep.mensaje}</p>
+              )}
+            </div>
+
             <PreguntaGrupo
               titulo="Estilo de subtítulos"
               opciones={ESTILO_SUB}
@@ -291,11 +337,17 @@ export default function StepStyle({ inicial, onListo, onVolver, trabajando, pued
 
       <button
         type="button"
-        disabled={trabajando || preparandoVoz}
+        disabled={trabajando || preparandoVoz || preparandoSubs}
         onClick={() => onListo(estilo)}
         className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99] disabled:opacity-70"
       >
-        {preparandoVoz ? "Preparando la voz…" : trabajando ? "Comprobando…" : "Montar mi vídeo"}
+        {preparandoVoz
+          ? "Preparando la voz…"
+          : preparandoSubs
+            ? "Preparando los subtítulos…"
+            : trabajando
+              ? "Comprobando…"
+              : "Montar mi vídeo"}
       </button>
 
       <button

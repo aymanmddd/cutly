@@ -1,4 +1,5 @@
 import { crearPista } from "@/lib/musicBed";
+import { dibujarCue } from "@/lib/subtitles";
 
 const FORMATOS = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
@@ -153,10 +154,17 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
         const xDibujo = (canvas.width - anchoDibujo) / 2;
         const yDibujo = (canvas.height - altoDibujo) / 2;
 
+        const cues = opciones.subtitulos || [];
+
         const pintar = () => {
           if (video.readyState < 2) return;
           try {
             pincel.drawImage(video, xDibujo, yDibujo, anchoDibujo, altoDibujo);
+            if (cues.length) {
+              const ahora = video.currentTime;
+              const cue = cues.find((linea) => ahora >= linea.start && ahora <= linea.end);
+              if (cue) dibujarCue(pincel, cue, ahora, canvas.width, canvas.height, opciones.estiloSub);
+            }
           } catch {
             // fotograma todavía no disponible: el siguiente lo pinta
           }

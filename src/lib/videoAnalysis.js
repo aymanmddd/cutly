@@ -137,9 +137,9 @@ async function readAudio(file) {
   }
 }
 
-export async function analyzeVideo(file, onStep = () => {}) {
+export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
   onStep("Leyendo el vídeo");
-  const meta = await leerMetadatos(file);
+  const meta = metaPrevia || (await leerMetadatos(file));
   const total = meta.duration;
 
   onStep("Buscando los silencios");

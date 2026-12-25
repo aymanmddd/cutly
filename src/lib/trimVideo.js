@@ -44,6 +44,16 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
     video.playsInline = true;
     video.preload = "auto";
 
+    // Desbloqueo: la primera instrucción, sin ningún await por delante. Se hace aquí,
+    // dentro del toque del usuario, porque después el navegador ya no lo permite.
+    let arrancado = false;
+    video
+      .play()
+      .then(() => {
+        if (!arrancado) video.pause();
+      })
+      .catch(() => {});
+
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const audioCtx = new AudioCtx();
     let destino = null;
@@ -66,15 +76,6 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
       destino = null;
     }
     audioCtx.resume().catch(() => {});
-
-    // Desbloqueo dentro del toque: iOS no deja arrancar la reproducción más tarde.
-    let arrancado = false;
-    video
-      .play()
-      .then(() => {
-        if (!arrancado) video.pause();
-      })
-      .catch(() => {});
 
     let recorder = null;
     let stream = null;
@@ -226,15 +227,28 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
         let indice = 0;
         let hecho = 0;
 
+        // El play de un tramo puede chocar con el seek o el pause anterior: eso llega como
+        // AbortError y no es un bloqueo. Solo se avisa si de verdad no hay forma de arrancar.
+        const reproducir = async () => {
+          for (let intento = 0; intento < 3; intento += 1) {
+            try {
+              await video.play();
+              return;
+            } catch (error) {
+              if (error?.name === "AbortError" && intento < 2) {
+                await new Promise((listo) => setTimeout(listo, 120));
+                continue;
+              }
+              throw new Error("Tu navegador ha bloqueado la reproducción. Pulsa reintentar.");
+            }
+          }
+        };
+
         const montar = async () => {
           const tramo = tramos[indice];
           await irA(tramo.start);
           arrancado = true;
-          try {
-            await video.play();
-          } catch {
-            throw new Error("Tu navegador ha bloqueado la reproducción. Pulsa reintentar.");
-          }
+          await reproducir();
           await new Promise((listo) => {
             const fotograma = () => {
               pintar(tramo);

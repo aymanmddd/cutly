@@ -264,7 +264,7 @@ function Bienvenida() {
         return;
       }
 
-      const analisis = await analyzeVideo(file, setMensaje);
+      const analisis = await analyzeVideo(file, setMensaje, meta);
       setArchivo(file);
       setResult(analisis);
       setVersiones([]);

@@ -10,7 +10,15 @@ import StepFinish from "@/components/welcome/StepFinish";
 import FreeCredit from "@/components/welcome/FreeCredit";
 import SinCreditos from "@/components/welcome/SinCreditos";
 import { guardarPasos, leerProgreso, marcarHecho, pasoInicial } from "@/lib/onboarding";
-import { analyzeVideo, conExtremos, filtrarSilencios } from "@/lib/videoAnalysis";
+import {
+  analyzeVideo,
+  conExtremos,
+  filtrarSilencios,
+  formatSpan,
+  leerMetadatos,
+  LIMITE_BYTES,
+  LIMITE_SEGUNDOS,
+} from "@/lib/videoAnalysis";
 import { interpretarPrompt } from "@/lib/prompt";
 import { montarVideo } from "@/lib/trimVideo";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
@@ -46,7 +54,7 @@ function Bienvenida() {
   const [result, setResult] = useState(null);
   const [analizando, setAnalizando] = useState(false);
   const [mensaje, setMensaje] = useState("");
-  const [errorArchivo, setErrorArchivo] = useState("");
+  const [errorArchivo, setErrorArchivo] = useState(null);
   const [estilo, setEstilo] = useState(() => leerEstilo(user));
   const [montando, setMontando] = useState(false);
   const [progreso, setProgreso] = useState(0);
@@ -230,10 +238,30 @@ function Bienvenida() {
   };
 
   const handleFile = async (file) => {
-    setErrorArchivo("");
+    setErrorArchivo(null);
     setAnalizando(true);
     setMensaje("Leyendo el vídeo");
     try {
+      if (file.size > LIMITE_BYTES) {
+        setAnalizando(false);
+        setErrorArchivo({
+          titulo: "Este vídeo es demasiado grande",
+          mensaje: `Pesa ${Math.round(file.size / (1024 * 1024))} MB y Cutly trabaja con archivos de hasta 200 MB: recórtalo o expórtalo con menos calidad y vuelve a subirlo.`,
+        });
+        return;
+      }
+
+      // El límite se comprueba antes de montar nada, solo con los metadatos.
+      const meta = await leerMetadatos(file);
+      if (meta.duration > LIMITE_SEGUNDOS) {
+        setAnalizando(false);
+        setErrorArchivo({
+          titulo: "Vídeo demasiado largo",
+          mensaje: `Este vídeo dura ${formatSpan(meta.duration)}. Cutly monta piezas de hasta 5 minutos: recorta la parte que quieras y vuelve a subirla.`,
+        });
+        return;
+      }
+
       const analisis = await analyzeVideo(file, setMensaje);
       setArchivo(file);
       setResult(analisis);
@@ -257,7 +285,10 @@ function Bienvenida() {
         }
         setCobrado(true);
       } catch {
-        setErrorArchivo("No hemos podido comprobar tu vídeo gratis. Elige el archivo otra vez.");
+        setErrorArchivo({
+          titulo: "No hemos podido comprobar tu vídeo gratis",
+          mensaje: "Elige el archivo otra vez.",
+        });
         return;
       }
 
@@ -265,10 +296,10 @@ function Bienvenida() {
       setPaso(2);
     } catch (error) {
       setAnalizando(false);
-      setErrorArchivo(
-        error?.message ||
-          "No hemos podido abrir este vídeo. Expórtalo en MP4 y vuelve a intentarlo.",
-      );
+      setErrorArchivo({
+        titulo: "No hemos podido abrir este vídeo",
+        mensaje: error?.message || "Expórtalo en MP4 y vuelve a intentarlo.",
+      });
     }
   };
 
@@ -504,8 +535,10 @@ function Bienvenida() {
               />
               {errorArchivo && (
                 <div className="mt-3 rounded-2xl border border-ink/12 bg-white/60 px-4 py-3">
-                  <p className="text-[13px] font-extrabold">No hemos podido abrir este vídeo</p>
-                  <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">{errorArchivo}</p>
+                  <p className="text-[13px] font-extrabold">{errorArchivo.titulo}</p>
+                  <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
+                    {errorArchivo.mensaje}
+                  </p>
                 </div>
               )}
             </div>

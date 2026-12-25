@@ -56,8 +56,12 @@ export function filtrarSilencios(silences, minDuracion = MIN_POR_DEFECTO) {
   };
 }
 
+// El montaje se hace en el navegador: las piezas largas no caben.
+export const LIMITE_SEGUNDOS = 300;
+export const LIMITE_BYTES = 200 * 1024 * 1024;
+
 // Solo falla si el navegador no puede abrir el vídeo: sin audio se sigue adelante.
-function readMetadata(file) {
+export function leerMetadatos(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
@@ -135,7 +139,7 @@ async function readAudio(file) {
 
 export async function analyzeVideo(file, onStep = () => {}) {
   onStep("Leyendo el vídeo");
-  const meta = await readMetadata(file);
+  const meta = await leerMetadatos(file);
   const total = meta.duration;
 
   onStep("Buscando los silencios");

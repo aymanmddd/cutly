@@ -11,7 +11,11 @@ export default function StepUpload({ onFile, onSkip, trabajando, mensaje }) {
         El que tengas a mano. Con uno de menos de un minuto vas sobrado para la primera prueba.
       </p>
 
-      <div className="mt-5">
+      <p className="mt-4 text-[12.5px] font-extrabold leading-snug text-ink">
+        Vídeos de hasta 5 minutos. Ideal para shorts, reels y TikTok.
+      </p>
+
+      <div className="mt-3">
         <VideoPicker onFile={onFile} disabled={trabajando} />
       </div>
 

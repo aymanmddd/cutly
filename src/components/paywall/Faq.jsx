@@ -7,6 +7,10 @@ export default function Faq({ hours }) {
       a: "Sí, si los grabas con el móvil o la cámara: MP4, MOV o WEBM. Leemos el audio y quitamos los silencios. Tu encuadre, tu voz y tu luz no se tocan.",
     },
     {
+      q: "¿Cuánto puede durar el vídeo?",
+      a: "Hasta 5 minutos y 200 MB por archivo. El montaje se hace dentro de tu navegador, y las piezas largas no caben ahí: por eso trabajamos con formatos cortos. Si tu vídeo dura más, recorta la parte que quieras y vuelve a subirla.",
+    },
+    {
       q: "¿Cuánto tiempo me lleva?",
       a: hours
         ? `Subir el vídeo y revisar. Hoy dedicas ${hours} al mes a montar; con Cutly eso se queda en minutos por vídeo.`

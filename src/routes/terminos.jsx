@@ -43,6 +43,11 @@ function Terminos() {
           que para montarlos.
         </p>
         <p>
+          Cada vídeo puede durar hasta 5 minutos y pesar hasta 200 MB. Como el montaje se hace
+          dentro de tu navegador y no en nuestros servidores, las piezas más largas no caben: si tu
+          vídeo dura más, recorta la parte que quieras y vuelve a subirla.
+        </p>
+        <p>
           Cutly no es un estudio de edición ni garantiza resultados en redes sociales. Tampoco
           sustituye tu criterio: revisa siempre el vídeo antes de publicarlo.
         </p>

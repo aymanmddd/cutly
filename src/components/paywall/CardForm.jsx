@@ -1,88 +1,74 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { formatPrice } from "@/lib/planStore";
-
-const FIELD =
-  "h-11 w-full rounded-xl border border-ink/15 bg-white px-3 text-[14px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-soft/70 focus:border-flame focus:outline-none focus:ring-1 focus:ring-flame";
+import { useAuth } from "@/lib/AuthContext";
+import { crearCheckout } from "@/lib/server-fns";
 
 export default function CardForm({ plan }) {
-  const [notice, setNotice] = useState("");
+  const { user, isLoadingAuth, navigateToLogin } = useAuth();
+  const crear = useServerFn(crearCheckout);
+  const [yendo, setYendo] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setNotice("El pago todavía no está activo. No se ha cobrado nada.");
+  const pagar = async () => {
+    if (isLoadingAuth || yendo) return;
+    if (!user) {
+      navigateToLogin();
+      return;
+    }
+
+    setError("");
+    setYendo(true);
+
+    // Dentro de la vista previa (en un iframe) la pestaña se abre en el clic,
+    // antes de esperar la sesión; si no, el navegador la bloquea.
+    const enMarco = window.self !== window.top;
+    const pestana = enMarco ? window.open("", "_blank") : null;
+    if (enMarco && !pestana) {
+      setYendo(false);
+      setError("Permite las ventanas emergentes para ir al pago.");
+      return;
+    }
+    if (pestana) pestana.opener = null;
+
+    try {
+      const { url } = await crear({ data: { plan: plan.id } });
+      if (pestana) pestana.location.replace(url);
+      else window.location.assign(url);
+    } catch (e) {
+      if (pestana) pestana.close();
+      setYendo(false);
+      setError(e?.message || "No hemos podido abrir el pago. Vuelve a intentarlo.");
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-3xl border border-ink/12 bg-white/60 p-5">
-      <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
-        Pago
-      </p>
-
-      <div className="mt-3 space-y-2.5">
-        <input
-          type="email"
-          name="email"
-          autoComplete="email"
-          inputMode="email"
-          placeholder="Tu email, para enviarte el vídeo"
-          aria-label="Tu email"
-          className={FIELD}
-        />
-        <input
-          type="text"
-          name="card"
-          autoComplete="cc-number"
-          inputMode="numeric"
-          maxLength={19}
-          placeholder="1234 1234 1234 1234"
-          aria-label="Número de tarjeta"
-          className={FIELD}
-        />
-        <div className="grid grid-cols-2 gap-2.5">
-          <input
-            type="text"
-            name="expiry"
-            autoComplete="cc-exp"
-            inputMode="numeric"
-            maxLength={5}
-            placeholder="MM/AA"
-            aria-label="Caducidad"
-            className={FIELD}
-          />
-          <input
-            type="text"
-            name="cvc"
-            autoComplete="cc-csc"
-            inputMode="numeric"
-            maxLength={4}
-            placeholder="CVC"
-            aria-label="Código de seguridad"
-            className={FIELD}
-          />
-        </div>
-      </div>
+    <div className="rounded-3xl border border-ink/12 bg-white/60 p-5">
+      <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">Pago</p>
 
       <button
-        type="submit"
-        className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-flame text-[15.5px] font-extrabold tracking-tight text-paper shadow-[0_16px_34px_-14px_rgba(223,75,38,0.7)] transition hover:bg-[#c8431f] active:scale-[0.99]"
+        type="button"
+        onClick={pagar}
+        disabled={yendo}
+        className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-flame text-[15.5px] font-extrabold tracking-tight text-paper shadow-[0_16px_34px_-14px_rgba(223,75,38,0.7)] transition hover:bg-[#c8431f] active:scale-[0.99] disabled:opacity-70"
       >
         <Lock className="h-4 w-4" strokeWidth={2.6} />
-        Pagar {formatPrice(plan.price)} € y empezar
+        {yendo ? "Abriendo el pago…" : `Pagar ${formatPrice(plan.price)} € y empezar`}
       </button>
 
-      <p className="mt-3 text-center text-[12px] font-bold text-ink-soft">
-        Sin compromiso, cancela cuando quieras.
+      <p className="mt-3 text-center text-[12px] font-bold leading-snug text-ink-soft">
+        La tarjeta se mete en Stripe. Sin compromiso, cancela cuando quieras.
       </p>
 
-      {notice && (
+      {error && (
         <p
           role="status"
-          className="mt-3 rounded-xl bg-ink/[0.06] px-3 py-2 text-center text-[12px] leading-snug text-ink-soft"
+          className="mt-3 rounded-xl bg-flame/10 px-3 py-2 text-center text-[12px] leading-snug text-ink"
         >
-          {notice}
+          {error}
         </p>
       )}
-    </form>
+    </div>
   );
 }

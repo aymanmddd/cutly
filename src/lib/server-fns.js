@@ -78,6 +78,24 @@ export const claimVideo = createServerFn({ method: "POST" })
     return { allowed: true, source: "free", ...resumen(actualizada) };
   });
 
+// Pago con Stripe: se crea la sesión aquí y la tarjeta se mete en Stripe, nunca en Cutly.
+export const crearCheckout = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ plan: z.enum(["suelto", "mensual", "ilimitado", "anual"]) }))
+  .handler(async ({ data, context }) => {
+    const { crearSesionPago } = await import("@/lib/checkout.server");
+    return crearSesionPago(context.user, data.plan);
+  });
+
+// Al volver del pago se confirma contra Stripe y se activa el plan de la cuenta.
+export const confirmarPago = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ sessionId: z.string().min(8).max(200) }))
+  .handler(async ({ data, context }) => {
+    const { confirmarSesionPago } = await import("@/lib/checkout.server");
+    return confirmarSesionPago(context.getBase44().asServiceRole, context.user, data.sessionId);
+  });
+
 // Lo que dice el vídeo. Sirve igual para doblar y para subtitular.
 export const transcribirVoz = createServerFn({ method: "POST" })
   .middleware([requireUser])

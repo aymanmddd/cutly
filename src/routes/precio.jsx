@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useAuth } from "@/lib/AuthContext";
+import { confirmarPago } from "@/lib/server-fns";
 import Wordmark from "@/components/landing/Wordmark";
 import PlanPicker from "@/components/paywall/PlanPicker";
 import CardForm from "@/components/paywall/CardForm";
@@ -13,6 +16,10 @@ import { metaFor } from "@/lib/site";
 import { medir } from "@/lib/analytics";
 
 export const Route = createFileRoute("/precio")({
+  validateSearch: (search) => ({
+    checkout: typeof search.checkout === "string" ? search.checkout : undefined,
+    session_id: typeof search.session_id === "string" ? search.session_id : undefined,
+  }),
   head: () => ({
     meta: metaFor({
       title: "Tu plan — Cutly",
@@ -25,15 +32,51 @@ export const Route = createFileRoute("/precio")({
 });
 
 function Precio() {
+  const { checkout, session_id: sessionId } = Route.useSearch();
+  const { isAuthenticated } = useAuth();
+  const confirmar = useServerFn(confirmarPago);
   const [planId, setPlanId] = useState("mensual");
   const [recap, setRecap] = useState(null);
   const [taste, setTaste] = useState(null);
+  const [pago, setPago] = useState({ estado: "idle", mensaje: "", plan: null });
 
   useEffect(() => {
     setRecap(readRecap());
     setTaste(readTaste());
     medir("paywall_visto");
   }, []);
+
+  // Al volver de Stripe se confirma la sesión y se activa el plan.
+  useEffect(() => {
+    if (checkout !== "success" || !sessionId || !isAuthenticated) return;
+    let vivo = true;
+    setPago({ estado: "confirmando", mensaje: "", plan: null });
+    confirmar({ data: { sessionId } })
+      .then((salida) => {
+        if (!vivo) return;
+        if (salida?.ok) {
+          setPago({ estado: "listo", mensaje: "", plan: salida.plan });
+          medir("pago_confirmado");
+        } else {
+          setPago({
+            estado: "error",
+            mensaje: salida?.error || "No hemos podido confirmar el pago.",
+            plan: null,
+          });
+        }
+      })
+      .catch((error) => {
+        if (!vivo) return;
+        setPago({
+          estado: "error",
+          mensaje: error?.message || "No hemos podido confirmar el pago.",
+          plan: null,
+        });
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [checkout, sessionId, isAuthenticated]);
 
   const plan = PLANS.find((item) => item.id === planId);
   const unit = unitPrice(plan);
@@ -49,6 +92,40 @@ function Precio() {
         <h1 className="mt-8 font-display text-[1.95rem] font-normal leading-[1.06] tracking-[-0.01em] sm:text-[2.4rem]">
           Tu plan está <span className="italic text-flame">listo</span>.
         </h1>
+
+        {checkout === "success" && (
+          <div className="mt-4 rounded-3xl border border-flame/30 bg-flame/[0.08] px-5 py-4">
+            {pago.estado === "confirmando" && (
+              <p className="text-[13px] font-extrabold">Confirmando tu pago…</p>
+            )}
+            {pago.estado === "listo" && (
+              <>
+                <p className="text-[14px] font-extrabold leading-snug">
+                  Pago confirmado. Tu plan{" "}
+                  {PLANS.find((item) => item.id === pago.plan)?.name || "de pago"} ya está activo.
+                </p>
+                <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
+                  Vuelve a tu vídeo y monta cuando quieras.
+                </p>
+                <Link
+                  to="/bienvenida"
+                  className="mt-3 inline-flex h-10 items-center rounded-full bg-flame px-4 text-[13px] font-extrabold text-paper transition hover:bg-[#c8431f]"
+                >
+                  Ir a montar mi vídeo
+                </Link>
+              </>
+            )}
+            {pago.estado === "error" && (
+              <p className="text-[13px] leading-snug text-ink">{pago.mensaje}</p>
+            )}
+          </div>
+        )}
+
+        {checkout === "cancel" && (
+          <p className="mt-4 rounded-2xl bg-ink/[0.06] px-4 py-3 text-[12.5px] leading-snug text-ink-soft">
+            No se ha cobrado nada. Puedes elegir tu plan cuando quieras.
+          </p>
+        )}
 
         <div className="mt-4 rounded-3xl border border-ink/12 bg-white/60 p-5">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">

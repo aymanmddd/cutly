@@ -58,6 +58,10 @@ function Landing() {
               <p className="mt-3 text-[12.5px] leading-snug text-ink-soft">
                 El primero no se paga y no hace falta tarjeta. Desde el móvil o el ordenador.
               </p>
+              <p className="mt-2 text-[12.5px] font-bold leading-snug text-ink">
+                Cutly está hecha para piezas cortas: hasta 5 minutos, el formato ideal para shorts,
+                reels y TikTok.
+              </p>
             </div>
 
             <Benefits className="mt-9 animate-rise" />

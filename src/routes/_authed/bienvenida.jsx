@@ -55,6 +55,7 @@ function Bienvenida() {
   const [analizando, setAnalizando] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [errorArchivo, setErrorArchivo] = useState(null);
+  const [avisoDuracion, setAvisoDuracion] = useState("");
   const [estilo, setEstilo] = useState(() => leerEstilo(user));
   const [montando, setMontando] = useState(false);
   const [progreso, setProgreso] = useState(0);
@@ -239,6 +240,7 @@ function Bienvenida() {
 
   const handleFile = async (file) => {
     setErrorArchivo(null);
+    setAvisoDuracion("");
     setAnalizando(true);
     setMensaje("Leyendo el vídeo");
     try {
@@ -252,13 +254,13 @@ function Bienvenida() {
       }
 
       // El límite se comprueba antes de montar nada, solo con los metadatos.
+      // No se cierra la puerta: se dice la duración y se deja elegir otro archivo.
       const meta = await leerMetadatos(file);
       if (meta.duration > LIMITE_SEGUNDOS) {
         setAnalizando(false);
-        setErrorArchivo({
-          titulo: "Vídeo demasiado largo",
-          mensaje: `Este vídeo dura ${formatSpan(meta.duration)}. Cutly monta piezas de hasta 5 minutos: recorta la parte que quieras y vuelve a subirla.`,
-        });
+        setAvisoDuracion(
+          `Tu vídeo dura ${formatSpan(meta.duration)} y Cutly monta piezas de hasta 5. Recorta el tramo que quieras (o pásalo a 3 minutos) y lo montamos en cuanto lo subas.`,
+        );
         return;
       }
 
@@ -533,6 +535,11 @@ function Bienvenida() {
                 trabajando={analizando}
                 mensaje={mensaje}
               />
+              {avisoDuracion && (
+                <div className="mt-3 rounded-2xl border border-flame/25 bg-flame/10 px-4 py-3">
+                  <p className="text-[12.5px] leading-snug text-ink">{avisoDuracion}</p>
+                </div>
+              )}
               {errorArchivo && (
                 <div className="mt-3 rounded-2xl border border-ink/12 bg-white/60 px-4 py-3">
                   <p className="text-[13px] font-extrabold">{errorArchivo.titulo}</p>

@@ -12,7 +12,8 @@ export default function StepUpload({ onFile, onSkip, trabajando, mensaje }) {
       </p>
 
       <p className="mt-4 text-[12.5px] font-extrabold leading-snug text-ink">
-        Vídeos de hasta 5 minutos. Ideal para shorts, reels y TikTok.
+        Cutly está hecha para piezas cortas: hasta 5 minutos, el formato ideal para shorts, reels y
+        TikTok.
       </p>
 
       <div className="mt-3">

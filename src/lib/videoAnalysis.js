@@ -151,6 +151,7 @@ export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
       width: meta.width,
       height: meta.height,
       audio: false,
+      buffer: null,
       silences: [],
       silencesAll: [],
       silenceTotal: 0,
@@ -204,6 +205,8 @@ export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
     width: meta.width,
     height: meta.height,
     audio: true,
+    // El audio ya decodificado: el montaje lo usa para grabar la voz sin tocar el vídeo.
+    buffer: audio,
     silences,
     silencesAll,
     silenceTotal,

@@ -38,14 +38,20 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
     const sinVoz = conDoblaje || modoAudio === "quitar" || modoAudio === "musica";
     const conMusica =
       modoAudio === "musica" || modoAudio === "mezcla" || (conDoblaje && Boolean(opciones.musica));
+    // La voz que entra en la grabación sale de su propio buffer, no del elemento de vídeo.
+    const vozOriginal = sinVoz ? null : opciones.vozOriginal || null;
+
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.src = url;
     video.playsInline = true;
     video.preload = "auto";
+    // Mudo siempre: un vídeo sin sonido se reproduce y se salta sin permiso del navegador.
+    video.muted = true;
+    video.volume = 0;
 
-    // Desbloqueo: la primera instrucción, sin ningún await por delante. Se hace aquí,
-    // dentro del toque del usuario, porque después el navegador ya no lo permite.
+    // Desbloqueo: la primera instrucción, sin ningún await por delante. Con el vídeo mudo
+    // ya no hace falta, pero se mantiene por cortesía con los navegadores más estrictos.
     let arrancado = false;
     video
       .play()
@@ -57,23 +63,23 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const audioCtx = new AudioCtx();
     let destino = null;
+    let entradaVoz = null;
     try {
-      let ultimo = audioCtx.createMediaElementSource(video);
+      destino = audioCtx.createMediaStreamDestination();
+      entradaVoz = destino;
       if (opciones.limpiarRuido) {
         // Filtro de paso alto + compresor: quita retumbe y fondo sin tocar la voz.
         const paso = audioCtx.createBiquadFilter();
         paso.type = "highpass";
         paso.frequency.value = 90;
         const compresor = audioCtx.createDynamicsCompressor();
-        ultimo.connect(paso);
         paso.connect(compresor);
-        ultimo = compresor;
+        compresor.connect(destino);
+        entradaVoz = paso;
       }
-      destino = audioCtx.createMediaStreamDestination();
-      // Con «quitar» o «solo música» la voz no llega a la grabación.
-      if (!sinVoz) ultimo.connect(destino);
     } catch {
       destino = null;
+      entradaVoz = null;
     }
     audioCtx.resume().catch(() => {});
 
@@ -81,9 +87,18 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
     let stream = null;
     let pistaMusica = null;
     let fuenteDoblaje = null;
+    let fuenteTramo = null;
 
     const cerrar = () => {
       if (pistaMusica) pistaMusica.stop();
+      if (fuenteTramo) {
+        try {
+          fuenteTramo.stop();
+        } catch {
+          /* ya había terminado */
+        }
+        fuenteTramo = null;
+      }
       if (fuenteDoblaje) {
         try {
           fuenteDoblaje.stop();
@@ -249,11 +264,30 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
           await irA(tramo.start);
           arrancado = true;
           await reproducir();
+          // La voz de este tramo entra por buffer: arranca en tramo.start y para en tramo.end.
+          if (vozOriginal && entradaVoz) {
+            try {
+              fuenteTramo = audioCtx.createBufferSource();
+              fuenteTramo.buffer = vozOriginal;
+              fuenteTramo.connect(entradaVoz);
+              fuenteTramo.start(0, tramo.start, Math.max(0.05, tramo.end - tramo.start));
+            } catch {
+              fuenteTramo = null;
+            }
+          }
           await new Promise((listo) => {
             const fotograma = () => {
               pintar(tramo);
               if (video.currentTime >= tramo.end - 0.02 || video.ended) {
                 video.pause();
+                if (fuenteTramo) {
+                  try {
+                    fuenteTramo.stop();
+                  } catch {
+                    /* ya había terminado */
+                  }
+                  fuenteTramo = null;
+                }
                 listo();
                 return;
               }

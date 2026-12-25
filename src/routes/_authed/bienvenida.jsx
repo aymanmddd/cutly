@@ -83,7 +83,8 @@ function Bienvenida() {
   const asegurarTranscripcion = () => {
     if (!transcripcionRef.current) {
       transcripcionRef.current = (async () => {
-        const buffer = await decodificar(archivo);
+        // El audio ya viene decodificado del análisis: no se vuelve a decodificar.
+        const buffer = result.buffer || (await decodificar(archivo));
         const trozos = construirTrozos(result.silencesAll || [], result.duration);
         const transcribirTrozo = async (trozo) => {
           const audio = wavDeBuffer(buffer, trozo.start, trozo.end);
@@ -376,6 +377,7 @@ function Bienvenida() {
       result.duration,
       {
         audio: modoAudio,
+        vozOriginal: result.buffer || null,
         vozDoblada: conDoblaje ? doblaje.voz : null,
         subtitulos: cuesSub,
         estiloSub: {

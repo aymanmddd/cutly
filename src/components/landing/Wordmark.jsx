@@ -54,12 +54,12 @@ export default function Wordmark() {
     GESTO + (abierto ? LETRAS.length - 1 - indice : indice) * PASO;
 
   return (
-    <span className="inline-flex items-center">
+    <span className="inline-flex items-center overflow-visible">
       <button
         type="button"
         onClick={alternar}
         aria-label="Cutly"
-        className="flex h-8 w-8 shrink-0 items-center justify-center sm:h-14 sm:w-14"
+        className="flex h-8 w-8 shrink-0 items-center justify-center overflow-visible sm:h-14 sm:w-14"
       >
         <span
           key={`c-${golpe}`}
@@ -69,11 +69,12 @@ export default function Wordmark() {
         </span>
       </button>
 
-      <span className="ml-3 flex shrink-0 whitespace-nowrap font-body text-[19px] font-bold leading-none tracking-[-0.02em] text-ink">
+      {/* Sin alto fijo, sin recortes: la caja crece con la t y la l, y la y baja libremente. */}
+      <span className="ml-3 inline-flex shrink-0 items-center gap-[1px] overflow-visible whitespace-nowrap py-[2px] font-body text-[19px] font-bold leading-[1.25] tracking-[-0.02em] text-ink">
         {LETRAS.map((letra, indice) => (
           <span
             key={`${letra}-${indice}`}
-            className="inline-block"
+            className="inline-block overflow-visible py-[4px]"
             style={{
               opacity: abierto ? 1 : 0,
               transform: abierto ? "translateX(0)" : "translateX(8px)",

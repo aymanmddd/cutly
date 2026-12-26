@@ -16,10 +16,15 @@ const VIDEOS = {
   },
 };
 
+// Gestos que cuentan como toque real: con ellos el navegador ya deja sonar.
+const GESTOS = ["pointerdown", "touchstart", "click", "keydown", "wheel", "scroll"];
+const REINTENTOS = ["pointermove", "touchmove", "visibilitychange"];
+
 export default function IntroLogo() {
   const [fuente, setFuente] = useState(null);
   const [visible, setVisible] = useState(false);
   const video = useRef(null);
+  const terminada = useRef(false);
 
   // Al entrar: vertical en el móvil, horizontal en el ordenador, y con el tema del dispositivo.
   useEffect(() => {
@@ -29,7 +34,7 @@ export default function IntroLogo() {
     setVisible(true);
   }, []);
 
-  // Sale sola, con sonido y a velocidad original, de principio a fin.
+  // Sale sola, a velocidad original y con sonido desde el primer fotograma.
   useEffect(() => {
     const elemento = video.current;
     if (!elemento) return;
@@ -39,7 +44,8 @@ export default function IntroLogo() {
     const intento = elemento.play();
     if (intento?.catch) {
       intento.catch(() => {
-        // Sin un toque previo el navegador bloquea el sonido: la animación sigue igual, en silencio.
+        // El navegador no deja sonar sin un toque: la animación sigue en silencio
+        // y el primer gesto la vuelve a empezar con sonido.
         elemento.muted = true;
         elemento.play().catch(() => {});
       });
@@ -48,24 +54,47 @@ export default function IntroLogo() {
     return () => window.clearTimeout(tope);
   }, [fuente]);
 
-  // Cualquier toque o clic enciende el sonido al momento, sin reiniciar la animación.
   useEffect(() => {
     if (!fuente) return;
-    const activar = () => {
+
+    // Primer gesto: la animación vuelve a empezar desde el principio y se oye entera.
+    const conGesto = () => {
       const elemento = video.current;
-      if (!elemento) return;
+      if (!elemento || terminada.current || !elemento.muted) return;
       elemento.muted = false;
       elemento.volume = 1;
-      // Si al quitar el silencio el navegador lo pausa, sigue desde donde iba: no vuelve a empezar.
-      if (elemento.paused) {
-        const intento = elemento.play();
-        if (intento?.catch) intento.catch(() => {});
+      try {
+        elemento.currentTime = 0;
+      } catch {
+        /* si aún no se puede colocar, arranca igual */
       }
+      const intento = elemento.play();
+      if (intento?.catch) intento.catch(() => {});
     };
-    const eventos = ["pointerdown", "touchstart", "keydown", "click"];
-    eventos.forEach((evento) => window.addEventListener(evento, activar, { passive: true }));
-    return () => eventos.forEach((evento) => window.removeEventListener(evento, activar));
+
+    // Movimiento o vuelta a la pestaña: se insiste en encender el sonido sin reiniciar.
+    const insistir = () => {
+      const elemento = video.current;
+      if (!elemento || terminada.current || !elemento.muted) return;
+      elemento.muted = false;
+      elemento.volume = 1;
+      const intento = elemento.play();
+      if (intento?.catch) intento.catch(() => {});
+    };
+
+    const opciones = { passive: true };
+    GESTOS.forEach((evento) => window.addEventListener(evento, conGesto, opciones));
+    REINTENTOS.forEach((evento) => window.addEventListener(evento, insistir, opciones));
+    return () => {
+      GESTOS.forEach((evento) => window.removeEventListener(evento, conGesto, opciones));
+      REINTENTOS.forEach((evento) => window.removeEventListener(evento, insistir, opciones));
+    };
   }, [fuente]);
+
+  const terminar = () => {
+    terminada.current = true;
+    setVisible(false);
+  };
 
   if (!visible || !fuente) return null;
 
@@ -78,8 +107,8 @@ export default function IntroLogo() {
         playsInline
         preload="auto"
         aria-hidden="true"
-        onEnded={() => setVisible(false)}
-        onError={() => setVisible(false)}
+        onEnded={terminar}
+        onError={terminar}
         className="h-full w-full object-contain"
       />
     </div>

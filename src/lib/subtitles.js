@@ -7,38 +7,41 @@ const COLORES = {
 };
 const ALTURAS = { abajo: 0.86, centro: 0.5, arriba: 0.15 };
 
-// Los tramos donde suena la voz ya los conocemos del análisis del audio.
-function tramosDeHabla(silences, duration) {
-  const cortes = [...(silences || [])].sort((a, b) => a.start - b.start);
-  const tramos = [];
-  let cursor = 0;
-  cortes.forEach((corte) => {
-    if (corte.start - cursor > 0.08) tramos.push({ start: cursor, end: Math.min(corte.start, duration) });
-    cursor = Math.max(cursor, corte.end);
-  });
-  if (duration - cursor > 0.08) tramos.push({ start: cursor, end: duration });
-  return tramos.length ? tramos : [{ start: 0, end: duration }];
-}
-
 // Cada trozo se transcribe por separado, así el texto de cada uno cae en su segundo exacto.
-export function construirTrozos(silences, duration, maxTrozos = 5) {
-  const tramos = tramosDeHabla(silences, duration);
-  const total = tramos.reduce((suma, tramo) => suma + (tramo.end - tramo.start), 0);
-  if (tramos.length === 1 || total <= 20) {
-    return [{ start: tramos[0].start, end: tramos[tramos.length - 1].end }];
-  }
+// El límite va por duración, no por número de tramos: un WAV largo en una sola petición falla.
+const TROZO_OBJETIVO = 18;
+const TROZO_MAXIMO = 20;
 
-  const objetivo = total / maxTrozos;
+export function construirTrozos(silences, duration) {
+  const total = Math.max(0, Number(duration) || 0);
+  if (total <= 0.2) return [];
+
+  // El centro de cada silencio: el mejor sitio para cortar cuando existe.
+  const cortes = (silences || [])
+    .map((silencio) => (silencio.start + silencio.end) / 2)
+    .filter((punto) => punto > 2 && punto < total - 2)
+    .sort((a, b) => a - b);
+
   const trozos = [];
-  let actual = { start: tramos[0].start, end: tramos[0].end };
-  tramos.slice(1).forEach((tramo) => {
-    if (actual.end - actual.start < objetivo) actual.end = tramo.end;
-    else {
-      trozos.push(actual);
-      actual = { start: tramo.start, end: tramo.end };
+  let inicio = 0;
+  while (total - inicio > 0.2) {
+    const restante = total - inicio;
+    if (restante <= TROZO_OBJETIVO) {
+      trozos.push({ start: inicio, end: total });
+      break;
     }
-  });
-  trozos.push(actual);
+    const cuantos = Math.ceil(restante / TROZO_OBJETIVO);
+    const ideal = inicio + restante / cuantos;
+    // El silencio más cercano al corte ideal, si no pasa del máximo ni deja un trozo minúsculo.
+    const cercano = cortes.reduce(
+      (mejor, punto) => (Math.abs(punto - ideal) < Math.abs(mejor - ideal) ? punto : mejor),
+      ideal,
+    );
+    const vale = Math.abs(cercano - ideal) <= 4 && cercano > inicio + 4 && cercano - inicio <= TROZO_MAXIMO;
+    const fin = vale ? cercano : ideal;
+    trozos.push({ start: inicio, end: fin });
+    inicio = fin;
+  }
   return trozos;
 }
 

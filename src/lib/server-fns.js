@@ -106,10 +106,21 @@ export const transcribirVoz = createServerFn({ method: "POST" })
         .getBase44()
         .asServiceRole.integrations.Core.TranscribeAudio({ audio_url: data.fileUri });
       const texto = String(transcripcion || "").trim();
-      if (texto.length < 2) return { ok: false, error: "No hemos encontrado voz en este vídeo." };
+      if (texto.length < 2) {
+        return { ok: false, error: "No hemos encontrado voz en este vídeo.", detalle: "transcripción vacía" };
+      }
       return { ok: true, texto };
-    } catch {
-      return { ok: false, error: "No hemos podido transcribir la voz de este vídeo." };
+    } catch (error) {
+      // El motivo real queda en el registro: sin él solo se puede adivinar.
+      const detalle = `${error?.status || error?.response?.status || "sin estado"}: ${
+        error?.message || "sin mensaje"
+      }`;
+      console.error("TranscribeAudio falló", detalle, error?.response?.data ?? "");
+      return {
+        ok: false,
+        error: "No hemos podido transcribir la voz de este vídeo.",
+        detalle,
+      };
     }
   });
 

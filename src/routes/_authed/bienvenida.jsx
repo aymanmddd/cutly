@@ -94,11 +94,17 @@ function Bienvenida() {
           const salida = await transcribirVoz({ data: { fileUri: file_uri } });
           return salida?.ok ? salida.texto : "";
         };
+        // La mitad central del tramo: el reintento lleva menos audio que el primero.
+        const mitad = (trozo) => {
+          const centro = (trozo.start + trozo.end) / 2;
+          const radio = Math.max(1, (trozo.end - trozo.start) / 4);
+          return { start: Math.max(0, centro - radio), end: centro + radio };
+        };
         const textos = await Promise.all(trozos.map(transcribirTrozo));
-        // Un tramo que falla no debe tumbar el resto: se reintenta una vez.
+        // Un tramo que falla no debe tumbar el resto: se reintenta una vez con la mitad.
         const fallidos = trozos.map((trozo, indice) => ({ trozo, indice })).filter(({ indice }) => !textos[indice]);
         if (fallidos.length) {
-          const reintentos = await Promise.all(fallidos.map(({ trozo }) => transcribirTrozo(trozo)));
+          const reintentos = await Promise.all(fallidos.map(({ trozo }) => transcribirTrozo(mitad(trozo))));
           reintentos.forEach((texto, posicion) => {
             if (texto) textos[fallidos[posicion].indice] = texto;
           });
@@ -107,7 +113,12 @@ function Bienvenida() {
           .map((trozo, indice) => ({ ...trozo, texto: textos[indice] || "" }))
           .filter((trozo) => trozo.texto);
         if (!conTexto.length) throw new Error("No hemos podido transcribir la voz de este vídeo.");
-        return { trozos: conTexto, texto: conTexto.map((trozo) => trozo.texto).join(" ") };
+        // Un tramo que se pierde se avisa, pero el montaje sigue con el resto.
+        return {
+          trozos: conTexto,
+          texto: conTexto.map((trozo) => trozo.texto).join(" "),
+          sinTexto: trozos.length - conTexto.length,
+        };
       })().catch((error) => {
         transcripcionRef.current = null;
         throw error;
@@ -156,7 +167,7 @@ function Bienvenida() {
 
   const intentarSubtitulos = async (idioma) => {
     try {
-      const { trozos, texto } = await asegurarTranscripcion();
+      const { trozos, texto, sinTexto } = await asegurarTranscripcion();
       let conTexto = trozos;
       if (idioma !== "video") {
         const traduccion = await traducirTexto({ data: { texto: texto.slice(0, 5000), idioma } });
@@ -169,7 +180,7 @@ function Bienvenida() {
       if (!cues.length) {
         return { ok: false, mensaje: "No hemos podido repartir los subtítulos por el vídeo." };
       }
-      return { ok: true, cues };
+      return { ok: true, cues, sinTexto: sinTexto || 0 };
     } catch (error) {
       return { ok: false, mensaje: error?.message || "No hemos podido preparar los subtítulos." };
     }
@@ -182,7 +193,7 @@ function Bienvenida() {
     if (!salida.ok) salida = await intentarSubtitulos(idioma);
     setSubtitulosPrep(
       salida.ok
-        ? { estado: "listo", idioma, cues: salida.cues, mensaje: "" }
+        ? { estado: "listo", idioma, cues: salida.cues, mensaje: "", sinTexto: salida.sinTexto || 0 }
         : { estado: "error", idioma, cues: [], mensaje: salida.mensaje },
     );
   };
@@ -432,6 +443,11 @@ function Bienvenida() {
     if (result.audio && plan.subtitulos.activo && !cuesSub.length) {
       avisos.push(
         subtitulosPrep.mensaje || "No hemos podido preparar los subtítulos: esta versión sale sin ellos.",
+      );
+    }
+    if (cuesSub.length && subtitulosPrep.sinTexto) {
+      avisos.push(
+        "Los subtítulos de un tramo del vídeo no se pudieron generar: el resto sale completo.",
       );
     }
     if (plan.objetivo && total > plan.objetivo + 1) {

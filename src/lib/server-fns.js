@@ -120,6 +120,8 @@ export const transcribirVoz = createServerFn({ method: "POST" })
         ok: false,
         error: "No hemos podido transcribir la voz de este vídeo.",
         detalle,
+        // El estado real: 429 significa límite de peticiones, y eso se reintenta, no se pierde.
+        status: error?.status || error?.response?.status || null,
       };
     }
   });

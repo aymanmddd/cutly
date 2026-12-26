@@ -2,7 +2,7 @@
 // La preferencia se guarda en el navegador y el color se aplica en el <html> como
 // atributo, así los colores viven solo en el CSS.
 const CLAVE = "cutly-tema";
-const BARRA = { oscuro: "#14120f", claro: "#f7f2ea" };
+const BARRA = { oscuro: "#13110d", claro: "#f6f0e9" };
 
 // Lo que pidió la persona: "claro", "oscuro" o "dispositivo" (sin elegir).
 export function temaPreferido() {

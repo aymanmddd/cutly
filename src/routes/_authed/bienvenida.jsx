@@ -24,6 +24,7 @@ import { prepararAudio } from "@/lib/audioFallback";
 import { montarVideo } from "@/lib/trimVideo";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
 import { cargarLogo, cargarMarca } from "@/lib/brandKit";
+import { borrarTrabajo, guardarTrabajo, leerTrabajo } from "@/lib/jobStore";
 import { deviceHash } from "@/lib/deviceFingerprint";
 import { decodificar, descargarVoz } from "@/lib/dubAudio";
 import { construirCues, construirTrozos, repartirTraduccion } from "@/lib/subtitles";
@@ -72,6 +73,7 @@ function Bienvenida() {
   const [errorMontaje, setErrorMontaje] = useState("");
   const [cuenta, setCuenta] = useState(null);
   const [marca, setMarca] = useState(null);
+  const [pendiente, setPendiente] = useState(null);
   const [bloqueo, setBloqueo] = useState(null);
   const [reclamando, setReclamando] = useState(false);
   const [doblaje, setDoblaje] = useState({ estado: "idle", idioma: null, voz: null, mensaje: "" });
@@ -94,6 +96,13 @@ function Bienvenida() {
       })
       .catch(() => {});
   }, [user.id]);
+
+  // Si se cerró o se recargó la pestaña a medias, el vídeo sigue guardado en el navegador.
+  useEffect(() => {
+    leerTrabajo().then((trabajo) => {
+      if (trabajo?.file) setPendiente(trabajo);
+    });
+  }, []);
 
   // La transcripción se hace una vez por vídeo y sirve para doblar y para subtitular.
   // Va por tramos de voz para que cada línea caiga en su segundo exacto.
@@ -240,6 +249,8 @@ function Bienvenida() {
   };
 
   const montaje = versiones[activa] || null;
+  // Con cualquier plan de pago el vídeo sale limpio; el gratis lleva la marca de Cutly.
+  const dePago = cuenta?.status === "active" && cuenta?.plan !== "free";
   const nombre = (user?.full_name || "").trim().split(" ")[0];
   const recienLlegado = resueltos.length === 0 && !hecho;
 
@@ -250,7 +261,7 @@ function Bienvenida() {
     await guardarPasos(siguiente).catch(() => {});
   };
 
-  const handleFile = async (file) => {
+  const handleFile = async (file, opciones = {}) => {
     // Dentro del toque: en iOS el audio solo arranca si el contexto nace aquí.
     prepararAudio();
     setErrorArchivo(null);
@@ -262,7 +273,7 @@ function Bienvenida() {
         setAnalizando(false);
         setErrorArchivo({
           titulo: "Este vídeo es demasiado grande",
-          mensaje: `Pesa ${Math.round(file.size / (1024 * 1024))} MB y Cutly trabaja con archivos de hasta 200 MB: recórtalo o expórtalo con menos calidad y vuelve a subirlo.`,
+          mensaje: `Pesa ${Math.round(file.size / (1024 * 1024))} MB y Cutly trabaja con archivos de hasta 300 MB: recórtalo o expórtalo con menos calidad y vuelve a subirlo.`,
         });
         return;
       }
@@ -273,7 +284,7 @@ function Bienvenida() {
       if (meta.duration > LIMITE_SEGUNDOS) {
         setAnalizando(false);
         setAvisoDuracion(
-          `Tu vídeo dura ${formatSpan(meta.duration)} y Cutly monta piezas de hasta 5. Recorta el tramo que quieras (o pásalo a 3 minutos) y lo montamos en cuanto lo subas.`,
+          `Tu vídeo dura ${formatSpan(meta.duration)} y Cutly monta piezas de hasta 10 minutos. Recorta el tramo que quieras (o pásalo a 10 minutos) y lo montamos en cuanto lo subas.`,
         );
         return;
       }
@@ -293,13 +304,18 @@ function Bienvenida() {
       // El vídeo gratis se comprueba aquí, al subirlo: así el montaje arranca sin esperas
       // y el navegador no bloquea la reproducción por perder el toque del usuario.
       try {
-        const permiso = await reclamarVideo({ data: { deviceHash: await deviceHash() } });
-        setCuenta(permiso);
-        if (!permiso.allowed) {
-          setBloqueo(permiso.reason);
-          return;
+        if (opciones.yaReclamado) {
+          // Retomar no vuelve a gastar el vídeo gratis: ya se reclamó al subirlo la primera vez.
+          setCobrado(true);
+        } else {
+          const permiso = await reclamarVideo({ data: { deviceHash: await deviceHash() } });
+          setCuenta(permiso);
+          if (!permiso.allowed) {
+            setBloqueo(permiso.reason);
+            return;
+          }
+          setCobrado(true);
         }
-        setCobrado(true);
       } catch {
         setErrorArchivo({
           titulo: "No hemos podido comprobar tu vídeo gratis",
@@ -307,6 +323,10 @@ function Bienvenida() {
         });
         return;
       }
+
+      // El archivo queda guardado en el navegador: si se cierra la pestaña, se puede retomar.
+      guardarTrabajo({ file, fecha: Date.now() });
+      setPendiente(null);
 
       await resolver("subir");
       setPaso(2);
@@ -496,6 +516,8 @@ function Bienvenida() {
         // El logo del kit de marca ya está cargado: se dibuja en cada fotograma.
         logo: logoRef.current,
         logoPosicion: marca?.logo_posicion,
+        // La marca de agua de Cutly solo va en el vídeo gratis.
+        marcaAgua: !dePago,
         formato: plan.formato,
         limpiarRuido: plan.limpiarRuido,
         zoom: plan.zoom,
@@ -533,12 +555,27 @@ function Bienvenida() {
       });
   };
 
+  // Retomar un montaje: se vuelve a leer el mismo archivo y se monta otra vez con su estilo.
+  const retomar = async () => {
+    const trabajo = pendiente;
+    setPendiente(null);
+    if (!trabajo?.file) return;
+    await handleFile(trabajo.file, { yaReclamado: true });
+  };
+
+  const descartarTrabajo = () => {
+    borrarTrabajo();
+    setPendiente(null);
+  };
+
   const saltar = async (id) => {
     await resolver(id);
     setPaso((actual) => Math.min(4, actual + 1));
   };
 
   const terminar = async () => {
+    borrarTrabajo();
+    setPendiente(null);
     await resolver("descargar");
     setHecho(true);
     medir("primer_montaje_terminado");
@@ -550,6 +587,8 @@ function Bienvenida() {
       navigate({ to: "/precio" });
       return;
     }
+    borrarTrabajo();
+    setPendiente(null);
     setArchivo(null);
     setResult(null);
     setVersiones([]);
@@ -642,6 +681,34 @@ function Bienvenida() {
 
           {!hecho && !bloqueo && paso === 1 && (
             <div>
+              {pendiente && !archivo && (
+                <div className="mb-4 rounded-2xl border border-flame/25 bg-flame/[0.06] px-4 py-3">
+                  <p className="text-[12.5px] font-extrabold text-ink">
+                    Tienes un montaje sin terminar
+                  </p>
+                  <p className="mt-1 text-[12px] leading-snug text-ink-soft">
+                    Cerraste o recargaste con el vídeo a medias. Sigue guardado en este navegador: lo
+                    montamos otra vez con el mismo archivo y el mismo estilo, sin gastar tu vídeo
+                    gratis.
+                  </p>
+                  <div className="mt-2.5 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={retomar}
+                      className="h-9 rounded-full bg-flame px-4 text-[12px] font-extrabold text-paper transition hover:bg-[#c8431f]"
+                    >
+                      Retomar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={descartarTrabajo}
+                      className="h-9 rounded-full border border-ink/15 px-4 text-[12px] font-extrabold text-ink transition hover:border-ink/35"
+                    >
+                      Empezar de nuevo
+                    </button>
+                  </div>
+                </div>
+              )}
               <StepUpload
                 onFile={handleFile}
                 onSkip={() => saltar("subir")}

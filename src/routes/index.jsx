@@ -59,8 +59,8 @@ function Landing() {
                 El primero no se paga y no hace falta tarjeta. Desde el móvil o el ordenador.
               </p>
               <p className="mt-2 text-[12.5px] font-bold leading-snug text-ink">
-                Cutly está hecha para piezas cortas: hasta 5 minutos, el formato ideal para shorts,
-                reels y TikTok.
+                Hasta 10 minutos y 300 MB por vídeo: piezas cortas para shorts, reels y TikTok, o
+                grabaciones largas sin recortar antes.
               </p>
             </div>
 

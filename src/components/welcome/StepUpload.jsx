@@ -12,8 +12,12 @@ export default function StepUpload({ onFile, onSkip, trabajando, mensaje }) {
       </p>
 
       <p className="mt-4 text-[12.5px] font-extrabold leading-snug text-ink">
-        Cutly está hecha para piezas cortas: hasta 5 minutos, el formato ideal para shorts, reels y
-        TikTok.
+        Hasta 10 minutos y 300 MB por vídeo. Lo ideal siguen siendo piezas cortas, pero si tu
+        grabación es larga también entra.
+      </p>
+      <p className="mt-1.5 text-[12px] leading-snug text-ink-soft">
+        El montaje va a la velocidad del vídeo: uno de 10 minutos tarda unos 10 minutos. No cierres
+        la pestaña; si la cierras, puedes retomarlo al volver.
       </p>
 
       <div className="mt-3">

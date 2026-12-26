@@ -349,6 +349,48 @@ export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = {}) {
   });
 }
 
+// Marca de agua de Cutly: pequeña, abajo a la derecha, por debajo de los subtítulos.
+// Solo entra en el vídeo gratis; con cualquier plan el vídeo sale limpio.
+export function dibujarMarcaAgua(pincel, ancho, alto) {
+  // Pequeña y pegada a la esquina: siempre por debajo de la banda de subtítulos.
+  const tamano = Math.max(10, Math.round(alto * 0.026));
+  const texto = "cutly";
+
+  pincel.font = `800 ${tamano}px Manrope, system-ui, sans-serif`;
+  pincel.textAlign = "left";
+  pincel.textBaseline = "middle";
+
+  const anchoTexto = pincel.measureText(texto).width;
+  const triangulo = tamano * 0.85;
+  const relleno = tamano * 0.55;
+  const anchoCaja = anchoTexto + triangulo + relleno * 3;
+  const altoCaja = tamano + relleno * 1.6;
+  const margen = Math.round(Math.min(ancho, alto) * 0.018);
+  const x = ancho - margen - anchoCaja;
+  const y = alto - margen - altoCaja;
+
+  if (pincel.save) pincel.save();
+  pincel.globalAlpha = 0.85;
+  pincel.fillStyle = "rgba(20,18,16,0.72)";
+  rectRedondo(pincel, x, y, anchoCaja, altoCaja, altoCaja / 2);
+  pincel.fill();
+
+  const centroX = x + relleno + triangulo / 2;
+  const centroY = y + altoCaja / 2;
+  pincel.fillStyle = "#df4b26";
+  pincel.beginPath();
+  pincel.moveTo(centroX - triangulo * 0.28, centroY - triangulo * 0.34);
+  pincel.lineTo(centroX + triangulo * 0.42, centroY);
+  pincel.lineTo(centroX - triangulo * 0.28, centroY + triangulo * 0.34);
+  pincel.closePath();
+  pincel.fill();
+
+  pincel.fillStyle = "#f7f1e9";
+  pincel.fillText(texto, x + relleno * 2 + triangulo, centroY);
+  pincel.globalAlpha = 1;
+  if (pincel.restore) pincel.restore();
+}
+
 // El logo del kit de marca, en la esquina elegida, en todos los fotogramas.
 export function dibujarLogo(pincel, logo, ancho, alto, posicion = "arriba-derecha") {
   const anchoReal = logo?.naturalWidth || logo?.width || 0;

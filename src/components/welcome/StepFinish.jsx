@@ -146,8 +146,8 @@ export default function StepFinish({
       {gratis && (
         <p className="mt-2 rounded-2xl border border-ink/12 bg-white/60 px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
           <span className="font-extrabold text-ink">Tu vídeo gratis: </span>
-          completo, con todas las funciones y sin marca de agua. A partir del segundo hace falta un
-          plan.
+          completo y con todas las funciones, con una marca de agua pequeña de Cutly abajo. Con
+          cualquier plan el vídeo sale limpio. El vídeo gratis no caduca.
         </p>
       )}
 

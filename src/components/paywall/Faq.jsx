@@ -7,8 +7,8 @@ export default function Faq({ hours }) {
       a: "Sí, si los grabas con el móvil o la cámara: MP4, MOV o WEBM. Leemos el audio y quitamos los silencios. Tu encuadre, tu voz y tu luz no se tocan.",
     },
     {
-      q: "¿Por qué piezas de hasta 5 minutos?",
-      a: "Porque corto es mejor. Los vídeos que funcionan en shorts, reels y TikTok se cuentan en segundos, no en horas: por eso Cutly se centra en piezas de hasta 5 minutos y las deja perfectas. Además el montaje se hace en tu navegador, donde las piezas largas no caben. Si el tuyo dura más, recorta el tramo que quieras y lo montamos igual.",
+      q: "¿Cuánto puede durar mi vídeo?",
+      a: "Hasta 10 minutos y 300 MB. El montaje se hace en tu navegador y va a la velocidad del vídeo: uno de 10 minutos tarda unos 10 minutos y la pestaña tiene que estar abierta, aunque puedes retomarlo si la cierras. Para piezas más largas, recorta el tramo que quieras y lo montamos igual.",
     },
     {
       q: "¿Cuánto tiempo me lleva?",

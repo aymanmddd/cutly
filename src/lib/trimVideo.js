@@ -1,5 +1,5 @@
 import { crearPista } from "@/lib/musicBed";
-import { dibujarCue, dibujarLogo } from "@/lib/subtitles";
+import { dibujarCue, dibujarLogo, dibujarMarcaAgua } from "@/lib/subtitles";
 
 const FORMATOS = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
@@ -208,6 +208,10 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
             // El logo del kit de marca va encima de todo, en todos los fotogramas.
             if (opciones.logo) {
               dibujarLogo(pincel, opciones.logo, canvas.width, canvas.height, opciones.logoPosicion);
+            }
+            // La marca de agua solo entra en el vídeo gratis: con plan, el vídeo sale limpio.
+            if (opciones.marcaAgua) {
+              dibujarMarcaAgua(pincel, canvas.width, canvas.height);
             }
           } catch {
             // fotograma todavía no disponible: el siguiente lo pinta

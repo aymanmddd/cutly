@@ -337,7 +337,7 @@ function Bienvenida() {
 
     // Sin audio legible no hay cortes ni subtítulos: «dejarlo igual» es el archivo original,
     // sin recomprimir nada.
-    if (!result.audio && !conDoblaje && plan.audioIlegible === "igual") {
+    if (!result.audio && !conDoblaje && plan.audioIlegible === "igual" && !plan.musica) {
       const original = {
         url: URL.createObjectURL(archivo),
         estilo: nuevoEstilo,

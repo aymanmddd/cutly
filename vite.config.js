@@ -8,7 +8,7 @@ import { defineConfig } from "vite";
 // Every runtime dependency is bundled at startup, for the browser and the SSR worker: one first imported
 // mid-session makes Vite re-bundle, and a page rendered meanwhile on the server loads a second React.
 // Not listed: React itself, the TanStack Start/Router framework (its plugin bundles it) and build-time plugins.
-const NOT_PREBUNDLED = new Set(["react", "react-dom", "@base44/vite-plugin", "@tanstack/react-start", "@tanstack/react-router", "@tanstack/react-router-ssr-query", "tailwindcss-animate"]);
+const NOT_PREBUNDLED = new Set(["@ffmpeg/ffmpeg", "react", "react-dom", "@base44/vite-plugin", "@tanstack/react-start", "@tanstack/react-router", "@tanstack/react-router-ssr-query", "tailwindcss-animate"]);
 const { dependencies } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 // The SDK's realtime transports: not direct dependencies, but app code importing one would otherwise be a new one.
 const SDK_TRANSPORTS = ["partysocket", "socket.io-client"];
@@ -24,10 +24,11 @@ const BROWSER_PREBUNDLE = [
 ];
 
 export default defineConfig({
-  optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE] },
+  // ffmpeg.wasm levanta su propio worker: prebundlearlo lo deja sin worker y sin lector.
+  optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE], exclude: ["@ffmpeg/ffmpeg"] },
   environments: {
     ssr: {
-      optimizeDeps: { include: PREBUNDLE },
+      optimizeDeps: { include: PREBUNDLE, exclude: ["@ffmpeg/ffmpeg"] },
       // Source maps for the Worker only, never served: they let Base44 point an error's stack at the app's own
       // files. Without the sources, so the app's code isn't copied into them. The browser build gets none.
       build: { sourcemap: true, rolldownOptions: { output: { sourcemapExcludeSources: true } } },

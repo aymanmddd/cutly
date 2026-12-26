@@ -1,8 +1,8 @@
 // Un móvil no siempre deja leer el audio del archivo: HEVC, .mov, contenedores que
 // decodeAudioData rechaza. Aquí van los intentos de rescate, del más barato al más caro.
 
-const FFMPEG_URL = "https://unpkg.com/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js";
-const CORE_URL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+// El núcleo en módulo: el worker que arma Vite es un módulo y no puede usar importScripts.
+const CORE_URL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
 const TIPOS_GRABACION = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
 
 function nuevoContexto() {
@@ -94,18 +94,22 @@ export async function audioPorReproduccion(file, duracion = 60, onStep = () => {
     }
   });
 
+  let cerrarCaptura = () => {};
+  let vigilante = null;
   const fin = new Promise((listo) => {
-    const cerrar = () => {
-      video.removeEventListener("ended", cerrar);
-      video.removeEventListener("pause", cerrar);
-      video.removeEventListener("error", cerrar);
+    cerrarCaptura = () => {
+      video.removeEventListener("ended", cerrarCaptura);
+      video.removeEventListener("pause", cerrarCaptura);
+      video.removeEventListener("error", cerrarCaptura);
       if (reloj) window.clearTimeout(reloj);
+      if (vigilante) window.clearInterval(vigilante);
       listo();
     };
-    reloj = window.setTimeout(cerrar, Math.min(330000, duracion * 1000 + 20000));
-    video.addEventListener("ended", cerrar);
-    video.addEventListener("pause", cerrar);
-    video.addEventListener("error", cerrar);
+    // Margen corto: la captura no puede quedarse colgada mucho más que el propio vídeo.
+    reloj = window.setTimeout(cerrarCaptura, Math.min(330000, duracion * 1000 + 8000));
+    video.addEventListener("ended", cerrarCaptura);
+    video.addEventListener("pause", cerrarCaptura);
+    video.addEventListener("error", cerrarCaptura);
   });
 
   try {
@@ -116,6 +120,15 @@ export async function audioPorReproduccion(file, duracion = 60, onStep = () => {
     // Ya corre: se sube el volumen para que el audio llegue al grabador.
     video.muted = false;
     video.volume = 1;
+    // Si la reproducción se queda parada no hay nada que grabar: se pasa al siguiente camino.
+    let ultimo = video.currentTime;
+    vigilante = window.setInterval(() => {
+      if (video.currentTime > ultimo + 0.05) {
+        ultimo = video.currentTime;
+        return;
+      }
+      cerrarCaptura();
+    }, 2000);
     await fin;
   } catch {
     // Sin reproducción no hay captura: se intenta el siguiente camino.
@@ -151,7 +164,7 @@ async function blobDesde(url, tipo) {
 // Tercer intento: ffmpeg entiende contenedores y códecs que decodeAudioData rechaza.
 export async function audioPorFfmpeg(file, onStep = () => {}) {
   onStep("Extrayendo el audio del archivo");
-  const { FFmpeg } = await import(/* @vite-ignore */ FFMPEG_URL);
+  const { FFmpeg } = await import("@ffmpeg/ffmpeg");
   const ffmpeg = new FFmpeg();
   const [coreURL, wasmURL] = await Promise.all([
     blobDesde(`${CORE_URL}/ffmpeg-core.js`, "text/javascript"),

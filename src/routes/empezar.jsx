@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { QUESTIONS, computeRecap } from "@/lib/quiz";
 import { saveRecap } from "@/lib/planStore";
 import Wordmark from "@/components/landing/Wordmark";
+import ThemeToggle from "@/components/ThemeToggle";
 import ProgressBar from "@/components/onboarding/ProgressBar";
 import QuestionStep from "@/components/onboarding/QuestionStep";
 import RecapScreen from "@/components/onboarding/RecapScreen";
@@ -59,9 +60,12 @@ function Empezar() {
       <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-6 sm:px-8 md:pt-10">
         <header className="flex items-center justify-between">
           <Wordmark />
-          <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
-            {onRecap ? "Listo" : `Pregunta ${step + 1} de ${total}`}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+              {onRecap ? "Listo" : `Pregunta ${step + 1} de ${total}`}
+            </span>
+            <ThemeToggle />
+          </div>
         </header>
 
         <div className="mt-6">

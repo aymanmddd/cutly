@@ -50,6 +50,13 @@ function RootDocument({ children }) {
     <html lang="es">
       <head>
         <HeadContent />
+        {/* El tema elegido se aplica antes de pintar: sin destello del tema contrario. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('cutly-tema');if(t==='claro'){document.documentElement.setAttribute('data-theme','claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#f7f2ea')}}catch(e){}",
+          }}
+        />
       </head>
       {/* data-react-root: the builder's preview bridge looks for #root and falls back to this. */}
       <body data-react-root="true">

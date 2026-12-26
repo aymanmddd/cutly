@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/AuthContext";
 import { confirmarPago } from "@/lib/server-fns";
 import Wordmark from "@/components/landing/Wordmark";
+import ThemeToggle from "@/components/ThemeToggle";
 import PlanPicker from "@/components/paywall/PlanPicker";
 import CardForm from "@/components/paywall/CardForm";
 import Guarantee from "@/components/paywall/Guarantee";
@@ -85,8 +86,9 @@ function Precio() {
   return (
     <main className="min-h-[100dvh] bg-paper text-ink">
       <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-6 sm:px-8 md:pt-10">
-        <header>
+        <header className="flex items-center justify-between gap-3">
           <Wordmark />
+          <ThemeToggle />
         </header>
 
         <h1 className="mt-8 font-display text-[1.95rem] font-normal leading-[1.06] tracking-[-0.01em] sm:text-[2.4rem]">

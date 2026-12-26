@@ -4,7 +4,8 @@
 
 @layer base {
   :root {
-    --background: 30 14% 7%;
+    /* El mismo negro que el fondo de la animación del logo: #121116. */
+    --background: 252 13% 7.6%;
     --foreground: 37 40% 93%;
     --card: 30 11% 11%;
     --card-foreground: 37 40% 93%;
@@ -29,7 +30,7 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --paper: 30 14% 7%;
+    --paper: 252 13% 7.6%;
     --ink: 37 40% 93%;
     --ink-soft: 34 10% 63%;
     --flame: 12 74% 51%;

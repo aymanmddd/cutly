@@ -70,7 +70,7 @@ export default function Wordmark() {
       </button>
 
       {/* Apoyada en la base de la C, pegada a la cuña, sin alto fijo ni recortes. */}
-      <span className="ml-1 inline-flex shrink-0 translate-y-[2px] items-end gap-[1px] overflow-visible whitespace-nowrap font-body text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:translate-y-[3px] sm:text-[36px]">
+      <span className="ml-1 inline-flex shrink-0 translate-y-[1.65px] items-end gap-[1px] overflow-visible whitespace-nowrap font-body text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:translate-y-[2.95px] sm:text-[36px]">
         {LETRAS.map((letra, indice) => (
           <span
             key={`${letra}-${indice}`}

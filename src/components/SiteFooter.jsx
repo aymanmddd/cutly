@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 const ENLACES = [
+  { to: "/ajustes", label: "Ajustes" },
   { to: "/aviso-legal", label: "Aviso legal" },
   { to: "/terminos", label: "Condiciones de venta" },
   { to: "/privacidad", label: "Privacidad" },

@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import Wordmark from "@/components/landing/Wordmark";
-import ThemeToggle from "@/components/ThemeToggle";
 import Benefits from "@/components/landing/Benefits";
 import TrimPreview from "@/components/landing/TrimPreview";
 import SiteFooter from "@/components/SiteFooter";
@@ -23,9 +22,8 @@ function Landing() {
   return (
     <main className="min-h-[100dvh] bg-paper text-ink">
       <div className="mx-auto w-full max-w-[1060px] px-5 pb-16 pt-6 sm:px-8 md:pt-10">
-        <header className="animate-rise flex items-center justify-between gap-3">
+        <header className="animate-rise">
           <Wordmark />
-          <ThemeToggle />
         </header>
 
         <div className="mt-9 grid items-center gap-11 md:mt-16 md:grid-cols-[1.04fr_0.96fr] md:gap-16">

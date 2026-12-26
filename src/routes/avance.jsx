@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import Wordmark from "@/components/landing/Wordmark";
-import ThemeToggle from "@/components/ThemeToggle";
 import VideoPicker from "@/components/taste/VideoPicker";
 import TasteResult from "@/components/taste/TasteResult";
 import LockedBlock from "@/components/taste/LockedBlock";
@@ -59,15 +58,12 @@ function Avance() {
       <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-6 sm:px-8 md:pt-10">
         <header className="flex items-center justify-between">
           <Wordmark />
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-soft transition hover:text-ink"
-            >
-              Cutly
-            </Link>
-            <ThemeToggle />
-          </div>
+          <Link
+            to="/"
+            className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-soft transition hover:text-ink"
+          >
+            Cutly
+          </Link>
         </header>
 
         <div className="mt-9">

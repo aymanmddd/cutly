@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import Wordmark from "@/components/landing/Wordmark";
-import ThemeToggle from "@/components/ThemeToggle";
 import SetupProgress from "@/components/welcome/SetupProgress";
 import StepUpload from "@/components/welcome/StepUpload";
 import StepCut from "@/components/welcome/StepCut";
@@ -612,10 +611,7 @@ function Bienvenida() {
       <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-6 sm:px-8 md:pt-10">
         <header className="flex items-center justify-between gap-3">
           <Wordmark />
-          <div className="flex items-center gap-2">
-            <FreeCredit cuenta={cuenta} />
-            <ThemeToggle />
-          </div>
+          <FreeCredit cuenta={cuenta} />
         </header>
 
         {recienLlegado && (

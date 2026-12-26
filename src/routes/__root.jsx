@@ -5,6 +5,7 @@ import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
+import IntroLogo from "@/components/landing/IntroLogo";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 
@@ -54,6 +55,7 @@ function RootComponent() {
     <AuthProvider>
       <Outlet />
       <Toaster />
+      <IntroLogo />
     </AuthProvider>
   );
 }

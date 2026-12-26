@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { aplicarTema, temaPreferido } from "@/lib/theme";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
@@ -36,6 +38,18 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  // Mientras nadie elija tema, la web sigue lo que diga el dispositivo, también al vuelo.
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const seguir = () => {
+      if (temaPreferido() === "dispositivo") aplicarTema("dispositivo");
+    };
+    // El color de la barra del navegador se ajusta con la página ya montada, nunca en el HTML servido.
+    aplicarTema(temaPreferido());
+    media.addEventListener("change", seguir);
+    return () => media.removeEventListener("change", seguir);
+  }, []);
+
   return (
     <AuthProvider>
       <Outlet />
@@ -47,14 +61,14 @@ function RootComponent() {
 // The document. There is no index.html: the server renders <html> from here.
 function RootDocument({ children }) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
       <head>
         <HeadContent />
-        {/* El tema elegido se aplica antes de pintar: sin destello del tema contrario. */}
+        {/* El tema (elegido o el del dispositivo) se aplica antes de pintar: sin destello. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('cutly-tema');if(t==='claro'){document.documentElement.setAttribute('data-theme','claro');var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#f7f2ea')}}catch(e){}",
+              "try{var p=localStorage.getItem('cutly-tema');var c=p==='claro'||p==='oscuro'?p:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'claro':'oscuro');var r=document.documentElement;r.setAttribute('data-theme',c);if(p==='claro'||p==='oscuro')r.setAttribute('data-tema',p)}catch(e){}",
           }}
         />
       </head>

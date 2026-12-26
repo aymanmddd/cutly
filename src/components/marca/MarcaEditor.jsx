@@ -72,7 +72,7 @@ export default function MarcaEditor({ inicial, userId, onGuardar }) {
   };
 
   return (
-    <div className="rounded-3xl border border-ink/12 bg-white/60 p-5">
+    <div className="rounded-3xl border border-ink/12 bg-surface/60 p-5">
       <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
         Kit de marca
       </p>
@@ -93,7 +93,7 @@ export default function MarcaEditor({ inicial, userId, onGuardar }) {
             type="button"
             onClick={() => entrada.current?.click()}
             disabled={subiendo}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-full border border-ink/15 text-[12.5px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white disabled:opacity-60"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-full border border-ink/15 text-[12.5px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface disabled:opacity-60"
           >
             {subiendo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {kit.logo_file_uri ? "Cambiar el logo" : "Subir tu logo"}
@@ -121,7 +121,7 @@ export default function MarcaEditor({ inicial, userId, onGuardar }) {
               type="color"
               value={kit.color}
               onChange={(event) => cambiar("color")(event.target.value)}
-              className="h-10 w-12 cursor-pointer rounded-xl border border-ink/15 bg-white p-1"
+              className="h-10 w-12 cursor-pointer rounded-xl border border-ink/15 bg-surface p-1"
             />
             <span className="text-[12px] font-bold uppercase text-ink-soft">{kit.color}</span>
           </div>
@@ -134,7 +134,7 @@ export default function MarcaEditor({ inicial, userId, onGuardar }) {
           <select
             value={kit.logo_posicion}
             onChange={(event) => cambiar("logo_posicion")(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-[13px] font-bold text-ink focus:border-flame focus:outline-none"
+            className="mt-2 w-full rounded-xl border border-ink/15 bg-surface px-3 py-2.5 text-[13px] font-bold text-ink focus:border-flame focus:outline-none"
           >
             {POSICIONES.map((posicion) => (
               <option key={posicion.id} value={posicion.id}>
@@ -161,7 +161,7 @@ export default function MarcaEditor({ inicial, userId, onGuardar }) {
                 className={`rounded-xl border px-3 py-2.5 text-[13px] font-extrabold transition ${
                   activa
                     ? "border-flame bg-flame/10 text-ink"
-                    : "border-ink/12 bg-white text-ink-soft hover:border-ink/30"
+                    : "border-ink/12 bg-surface text-ink-soft hover:border-ink/30"
                 }`}
               >
                 {tipo.label}

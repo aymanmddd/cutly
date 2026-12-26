@@ -17,7 +17,7 @@ export default function PreguntaGrupo({ titulo, ayuda, opciones, valor, onElegir
               className={`rounded-full border px-3.5 py-2 text-[12.5px] font-extrabold transition active:scale-[0.98] ${
                 activo
                   ? "border-flame bg-flame text-paper"
-                  : "border-ink/15 bg-white/60 text-ink hover:border-ink/35 hover:bg-white"
+                  : "border-ink/15 bg-surface/60 text-ink hover:border-ink/35 hover:bg-surface"
               }`}
             >
               {opcion.label}

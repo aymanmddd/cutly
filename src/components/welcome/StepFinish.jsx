@@ -34,7 +34,7 @@ export default function StepFinish({
         <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
           Montando tu vídeo.
         </h2>
-        <div className="mt-4 rounded-3xl border border-ink/12 bg-white/60 p-5">
+        <div className="mt-4 rounded-3xl border border-ink/12 bg-surface/60 p-5">
           <p className="flex items-baseline gap-1.5">
             <span className="font-display text-[2.4rem] leading-none">{Math.round(progreso * 100)}</span>
             <span className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
@@ -64,7 +64,7 @@ export default function StepFinish({
         <h2 className="mt-2 font-display text-[1.75rem] leading-[1.1] sm:text-[2rem]">
           No hemos podido montarlo.
         </h2>
-        <div className="mt-4 rounded-3xl border border-ink/12 bg-white/60 p-5">
+        <div className="mt-4 rounded-3xl border border-ink/12 bg-surface/60 p-5">
           <p className="text-[13.5px] leading-snug text-ink-soft">{error}</p>
           <p className="mt-2 text-[12.5px] leading-snug text-ink-soft">
             Prueba otra vez, o cámbiate a Chrome o Safari actualizado si sigue igual.
@@ -122,12 +122,12 @@ export default function StepFinish({
         Tu vídeo, <span className="italic text-flame">montado</span>.
       </h2>
 
-      <div className="mt-4 overflow-hidden rounded-3xl border border-ink/12 bg-ink">
+      <div className="mt-4 overflow-hidden rounded-3xl border border-ink/12 bg-black">
         <video
           src={montaje.url}
           controls
           playsInline
-          className="block max-h-[60vh] w-full bg-ink object-contain"
+          className="block max-h-[60vh] w-full bg-black object-contain"
         />
       </div>
 
@@ -144,7 +144,7 @@ export default function StepFinish({
       )}
 
       {gratis && (
-        <p className="mt-2 rounded-2xl border border-ink/12 bg-white/60 px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
+        <p className="mt-2 rounded-2xl border border-ink/12 bg-surface/60 px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
           <span className="font-extrabold text-ink">Tu vídeo gratis: </span>
           completo y con todas las funciones, con una marca de agua pequeña de Cutly abajo. Con
           cualquier plan el vídeo sale limpio. El vídeo gratis no caduca.
@@ -183,7 +183,7 @@ export default function StepFinish({
         <button
           type="button"
           onClick={onRetocar}
-          className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-ink/15 px-4 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+          className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-ink/15 px-4 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface"
         >
           <SlidersHorizontal className="h-4 w-4" strokeWidth={2.6} />
           Retocar
@@ -195,12 +195,12 @@ export default function StepFinish({
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
             Versión {activa} · {formatClock(anterior.duracion)}
           </p>
-          <div className="mt-2 overflow-hidden rounded-3xl border border-ink/12 bg-ink">
+          <div className="mt-2 overflow-hidden rounded-3xl border border-ink/12 bg-black">
             <video
               src={anterior.url}
               controls
               playsInline
-              className="block max-h-[45vh] w-full bg-ink object-contain"
+              className="block max-h-[45vh] w-full bg-black object-contain"
             />
           </div>
         </div>
@@ -209,7 +209,7 @@ export default function StepFinish({
       <button
         type="button"
         onClick={onTerminar}
-        className="mt-3 h-11 w-full rounded-full border border-ink/15 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+        className="mt-3 h-11 w-full rounded-full border border-ink/15 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface"
       >
         Ya lo tengo, terminar
       </button>

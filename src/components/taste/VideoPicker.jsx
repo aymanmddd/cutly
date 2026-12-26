@@ -25,7 +25,7 @@ export default function VideoPicker({ onFile, disabled }) {
         type="button"
         disabled={disabled}
         onClick={() => inputRef.current && inputRef.current.click()}
-        className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-ink/25 bg-white/60 px-5 py-6 text-left transition hover:border-flame hover:bg-white active:scale-[0.995] disabled:opacity-60"
+        className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-ink/25 bg-surface/60 px-5 py-6 text-left transition hover:border-flame hover:bg-surface active:scale-[0.995] disabled:opacity-60"
       >
         <span>
           <span className="block text-[15.5px] font-extrabold leading-tight">Elegir mi vídeo</span>

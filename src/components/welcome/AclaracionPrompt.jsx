@@ -17,7 +17,7 @@ export default function AclaracionPrompt({ aclaracion, onResponder }) {
             key={opcion.id}
             type="button"
             onClick={() => onResponder(opcion.id)}
-            className="rounded-full border border-flame/40 bg-white px-3.5 py-2 text-[12.5px] font-extrabold text-ink transition hover:border-flame active:scale-[0.98]"
+            className="rounded-full border border-flame/40 bg-surface px-3.5 py-2 text-[12.5px] font-extrabold text-ink transition hover:border-flame active:scale-[0.98]"
           >
             {opcion.label}
           </button>

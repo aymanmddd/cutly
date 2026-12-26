@@ -26,7 +26,7 @@ export default function SinCreditos({ motivo }) {
   const { titulo, texto } = MOTIVOS[motivo] || MOTIVOS.free_used;
 
   return (
-    <div className="rounded-3xl border border-ink/12 bg-white/60 p-5">
+    <div className="rounded-3xl border border-ink/12 bg-surface/60 p-5">
       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-flame/12">
         <Lock className="h-4 w-4 text-flame" strokeWidth={2.4} />
       </span>

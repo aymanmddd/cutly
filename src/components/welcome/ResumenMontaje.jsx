@@ -14,7 +14,7 @@ export default function ResumenMontaje({ plan, trabajando, preparando, onMontar,
         Ni un corte más de los que ves aquí. Si algo no te cuadra, se corrige antes de empezar.
       </p>
 
-      <ul className="mt-4 space-y-2 rounded-3xl border border-ink/12 bg-white/60 p-5">
+      <ul className="mt-4 space-y-2 rounded-3xl border border-ink/12 bg-surface/60 p-5">
         {plan.resumen.map((linea) => (
           <li key={linea} className="flex items-start gap-2">
             <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-flame" strokeWidth={3} />
@@ -52,7 +52,7 @@ export default function ResumenMontaje({ plan, trabajando, preparando, onMontar,
       <button
         type="button"
         onClick={onCorregir}
-        className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-ink/15 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+        className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-ink/15 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface"
       >
         <Pencil className="h-3.5 w-3.5" strokeWidth={2.6} />
         Corregir algo

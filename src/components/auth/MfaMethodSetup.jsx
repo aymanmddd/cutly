@@ -133,7 +133,7 @@ export function MfaMethodSetup({ session, method, onDone, onBack, signInPath }) 
         ) : (
           <div className="flex flex-col items-center gap-2 text-sm">
             <p className="font-medium">Escanea el código QR con tu app de autenticación</p>
-            <img src={setup.qr_code} alt="Código QR para configurar la app de autenticación" className="w-36 h-36 rounded-lg border border-border bg-white p-1" />
+            <img src={setup.qr_code} alt="Código QR para configurar la app de autenticación" className="w-36 h-36 rounded-lg border border-border bg-surface p-1" />
             <p className="text-muted-foreground mt-3">¿No puedes escanearlo? Escríbelo a mano:</p>
             <div className="flex flex-wrap items-center justify-center gap-1">
               <code className="font-mono font-medium tracking-wider break-all">{setup.secret_formatted}</code>

@@ -79,7 +79,7 @@ function Avance() {
           {status === "idle" && <VideoPicker onFile={handleFile} />}
 
           {status === "working" && (
-            <div className="rounded-2xl border border-ink/12 bg-white/60 p-5">
+            <div className="rounded-2xl border border-ink/12 bg-surface/60 p-5">
               <p className="text-[14px] font-extrabold">{step}…</p>
               <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-ink/10">
                 <div className="h-full w-1/3 animate-rise rounded-full bg-flame" />
@@ -91,7 +91,7 @@ function Avance() {
           )}
 
           {status === "error" && (
-            <div className="rounded-2xl border border-ink/12 bg-white/60 p-5">
+            <div className="rounded-2xl border border-ink/12 bg-surface/60 p-5">
               <p className="text-[14px] font-extrabold">No hemos podido leer el audio</p>
               <p className="mt-1.5 text-[12.5px] leading-snug text-ink-soft">
                 Este archivo no se deja leer desde el navegador. Prueba con otro vídeo o expórtalo

@@ -651,12 +651,12 @@ function Bienvenida() {
               </p>
 
               {montaje && (
-                <div className="mt-5 overflow-hidden rounded-3xl border border-ink/12 bg-ink">
+                <div className="mt-5 overflow-hidden rounded-3xl border border-ink/12 bg-black">
                   <video
                     src={montaje.url}
                     controls
                     playsInline
-                    className="block max-h-[55vh] w-full bg-ink object-contain"
+                    className="block max-h-[55vh] w-full bg-black object-contain"
                   />
                 </div>
               )}
@@ -674,7 +674,7 @@ function Bienvenida() {
                 <button
                   type="button"
                   onClick={empezarOtro}
-                  className="h-11 w-full rounded-full border border-ink/15 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+                  className="h-11 w-full rounded-full border border-ink/15 text-[13px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface"
                 >
                   Montar otro vídeo
                 </button>
@@ -724,7 +724,7 @@ function Bienvenida() {
                 </div>
               )}
               {errorArchivo && (
-                <div className="mt-3 rounded-2xl border border-ink/12 bg-white/60 px-4 py-3">
+                <div className="mt-3 rounded-2xl border border-ink/12 bg-surface/60 px-4 py-3">
                   <p className="text-[13px] font-extrabold">{errorArchivo.titulo}</p>
                   <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
                     {errorArchivo.mensaje}

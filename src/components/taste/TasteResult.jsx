@@ -20,7 +20,7 @@ export default function TasteResult({ result, fileName }) {
   };
 
   return (
-    <div className="rounded-3xl border border-ink/12 bg-white/60 p-5">
+    <div className="rounded-3xl border border-ink/12 bg-surface/60 p-5">
       <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
         {hasSilence ? "Gratis, ya calculado" : "Gratis, ya revisado"}
       </p>
@@ -65,7 +65,7 @@ export default function TasteResult({ result, fileName }) {
           <button
             type="button"
             onClick={copyCuts}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3.5 py-2 text-[12px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3.5 py-2 text-[12px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface"
           >
             {copyState === "done" ? (
               <Check className="h-3.5 w-3.5" strokeWidth={3} />

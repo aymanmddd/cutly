@@ -49,6 +49,7 @@ export default {
           soft: 'hsl(var(--ink-soft))'
         },
         flame: 'hsl(var(--flame))',
+        surface: 'hsl(var(--surface))',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

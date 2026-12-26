@@ -25,7 +25,7 @@ export default function StepUpload({ onFile, onSkip, trabajando, mensaje }) {
       </div>
 
       {trabajando && (
-        <div className="mt-3 rounded-2xl border border-ink/12 bg-white/60 px-4 py-3">
+        <div className="mt-3 rounded-2xl border border-ink/12 bg-surface/60 px-4 py-3">
           <p className="text-[13px] font-extrabold">{mensaje}…</p>
           <div className="mt-2 h-[3px] overflow-hidden rounded-full bg-ink/10">
             <div className="h-full w-1/3 animate-rise rounded-full bg-flame" />

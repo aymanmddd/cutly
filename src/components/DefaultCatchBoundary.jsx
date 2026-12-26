@@ -37,7 +37,7 @@ export function DefaultCatchBoundary({ error }) {
             {isRoot ? (
               <Link
                 to="/"
-                className="inline-flex h-12 items-center justify-center rounded-full border border-ink/15 px-6 text-[14px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+                className="inline-flex h-12 items-center justify-center rounded-full border border-ink/15 px-6 text-[14px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface"
               >
                 Ir al inicio
               </Link>
@@ -45,7 +45,7 @@ export function DefaultCatchBoundary({ error }) {
               <button
                 type="button"
                 onClick={() => window.history.back()}
-                className="inline-flex h-12 items-center justify-center rounded-full border border-ink/15 px-6 text-[14px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white"
+                className="inline-flex h-12 items-center justify-center rounded-full border border-ink/15 px-6 text-[14px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface"
               >
                 Volver atrás
               </button>

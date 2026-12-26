@@ -3,7 +3,7 @@ import { PASOS } from "@/lib/onboarding";
 
 export default function SetupProgress({ actual, resueltos, onIr }) {
   return (
-    <div className="rounded-2xl border border-ink/12 bg-white/60 px-4 py-3.5">
+    <div className="rounded-2xl border border-ink/12 bg-surface/60 px-4 py-3.5">
       <div className="flex items-baseline justify-between">
         <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
           Tu puesta en marcha

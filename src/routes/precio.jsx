@@ -127,7 +127,7 @@ function Precio() {
           </p>
         )}
 
-        <div className="mt-4 rounded-3xl border border-ink/12 bg-white/60 p-5">
+        <div className="mt-4 rounded-3xl border border-ink/12 bg-surface/60 p-5">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
             Lo que ya está hecho
           </p>

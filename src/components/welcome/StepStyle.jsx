@@ -130,7 +130,7 @@ export default function StepStyle({
         cabeza.
       </p>
 
-      <div className="mt-5 space-y-5 rounded-3xl border border-ink/12 bg-white/60 p-5">
+      <div className="mt-5 space-y-5 rounded-3xl border border-ink/12 bg-surface/60 p-5">
         <PreguntaGrupo
           titulo="El audio"
           ayuda="Siempre hay una opción que funciona, se lea o no se lea la voz."
@@ -184,7 +184,7 @@ export default function StepStyle({
         />
 
         {puedeDoblar && estilo.doblaje === "si" && (
-          <div className="rounded-2xl border border-ink/12 bg-white px-3.5 py-3">
+          <div className="rounded-2xl border border-ink/12 bg-surface px-3.5 py-3">
             <label
               htmlFor="idioma-doblaje"
               className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft"
@@ -195,7 +195,7 @@ export default function StepStyle({
               id="idioma-doblaje"
               value={estilo.idiomaDoblaje}
               onChange={(event) => cambiar("idiomaDoblaje")(event.target.value)}
-              className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-[13.5px] font-bold text-ink focus:border-flame focus:outline-none"
+              className="mt-2 w-full rounded-xl border border-ink/15 bg-surface px-3 py-2.5 text-[13.5px] font-bold text-ink focus:border-flame focus:outline-none"
             >
               <option value="decide">Que decida Cutly (español)</option>
               {IDIOMAS.map((idioma) => (
@@ -278,7 +278,7 @@ export default function StepStyle({
 
         {estilo.subtitulos === "si" && (
           <>
-            <div className="rounded-2xl border border-ink/12 bg-white px-3.5 py-3">
+            <div className="rounded-2xl border border-ink/12 bg-surface px-3.5 py-3">
               <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
                 Idioma de los subtítulos
               </p>
@@ -297,7 +297,7 @@ export default function StepStyle({
                     id="idioma-subs"
                     value={estilo.idioma}
                     onChange={(event) => cambiar("idioma")(event.target.value)}
-                    className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-[13.5px] font-bold text-ink focus:border-flame focus:outline-none"
+                    className="mt-2 w-full rounded-xl border border-ink/15 bg-surface px-3 py-2.5 text-[13.5px] font-bold text-ink focus:border-flame focus:outline-none"
                   >
                     <option value="video">El mismo idioma del vídeo</option>
                     <option value="decide">Que decida Cutly</option>
@@ -417,7 +417,7 @@ export default function StepStyle({
             value={estilo.texto}
             onChange={(event) => cambiar("texto")(event.target.value)}
             placeholder="Ejemplo: vídeo de mi rutina en el gimnasio, subtítulos grandes en blanco y música con energía."
-            className="mt-2 w-full rounded-2xl border border-ink/15 bg-white px-3.5 py-3 text-[13.5px] leading-snug text-ink placeholder:text-ink-soft/70 focus:border-flame focus:outline-none focus:ring-1 focus:ring-flame"
+            className="mt-2 w-full rounded-2xl border border-ink/15 bg-surface px-3.5 py-3 text-[13.5px] leading-snug text-ink placeholder:text-ink-soft/70 focus:border-flame focus:outline-none focus:ring-1 focus:ring-flame"
           />
         </div>
 
@@ -437,7 +437,7 @@ export default function StepStyle({
         <button
           type="button"
           onClick={() => setMarcaAbierta((abierta) => !abierta)}
-          className="flex w-full items-center justify-between rounded-2xl border border-ink/12 bg-white/60 px-4 py-3 text-left transition hover:border-ink/30"
+          className="flex w-full items-center justify-between rounded-2xl border border-ink/12 bg-surface/60 px-4 py-3 text-left transition hover:border-ink/30"
         >
           <span className="text-[12.5px] font-extrabold text-ink">Kit de marca</span>
           <span className="text-[11.5px] font-bold text-ink-soft">

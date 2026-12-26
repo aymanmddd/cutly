@@ -44,7 +44,7 @@ export default function CardForm({ plan }) {
   };
 
   return (
-    <div className="rounded-3xl border border-ink/12 bg-white/60 p-5">
+    <div className="rounded-3xl border border-ink/12 bg-surface/60 p-5">
       <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">Pago</p>
 
       <button

@@ -14,7 +14,7 @@ export default function VersionBar({ versiones, activa, comparando, onCambiar, o
           className={`rounded-full border px-3 py-1.5 text-[11.5px] font-extrabold transition ${
             indice === activa
               ? "border-ink bg-ink text-paper"
-              : "border-ink/15 bg-white/60 text-ink hover:border-ink/35 hover:bg-white"
+              : "border-ink/15 bg-surface/60 text-ink hover:border-ink/35 hover:bg-surface"
           }`}
         >
           v{indice + 1} · {formatClock(version.duracion)}

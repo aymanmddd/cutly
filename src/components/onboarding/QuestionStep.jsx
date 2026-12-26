@@ -31,8 +31,8 @@ export default function QuestionStep({ question, selected, locked, showBack, onS
               onClick={() => onSelect(question.id, option.value)}
               className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-4 text-left text-[15px] font-bold leading-tight transition active:scale-[0.995] disabled:opacity-70 ${
                 active
-                  ? "border-flame bg-white ring-1 ring-flame"
-                  : "border-ink/12 bg-white/60 hover:border-ink/25 hover:bg-white"
+                  ? "border-flame bg-surface ring-1 ring-flame"
+                  : "border-ink/12 bg-surface/60 hover:border-ink/25 hover:bg-surface"
               }`}
             >
               <span>{option.label}</span>

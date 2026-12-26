@@ -34,7 +34,7 @@ export default function RecapScreen({ answers, onRestart }) {
         Esto es lo que <span className="italic text-flame">te cuesta hoy</span>.
       </h1>
 
-      <div className="mt-7 rounded-3xl border border-ink/12 bg-white/60 p-5">
+      <div className="mt-7 rounded-3xl border border-ink/12 bg-surface/60 p-5">
         <Label>
           {recap.noVideos
             ? "Tu primer vídeo"

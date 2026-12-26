@@ -36,7 +36,7 @@ export default function StepCut({
         )}
       </h2>
 
-      <div className="mt-4 rounded-3xl border border-ink/12 bg-white/60 p-5">
+      <div className="mt-4 rounded-3xl border border-ink/12 bg-surface/60 p-5">
         {!result.audio ? (
           <>
             <p className="font-display text-[2rem] leading-none">Sin detectar silencios</p>
@@ -80,7 +80,7 @@ export default function StepCut({
       </div>
 
       {!result.audio && (
-        <div className="mt-3 rounded-3xl border border-ink/12 bg-white/60 p-5">
+        <div className="mt-3 rounded-3xl border border-ink/12 bg-surface/60 p-5">
           <PreguntaGrupo
             titulo="Qué hacemos con el vídeo"
             ayuda="Con las tres el montaje sale igual."
@@ -92,7 +92,7 @@ export default function StepCut({
             type="button"
             onClick={onReintentar}
             disabled={reintentando}
-            className="mt-4 h-10 w-full rounded-full border border-ink/15 text-[12.5px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white disabled:opacity-60"
+            className="mt-4 h-10 w-full rounded-full border border-ink/15 text-[12.5px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-surface disabled:opacity-60"
           >
             {reintentando ? "Probando otra vez…" : "Intentar leerlo otra vez"}
           </button>

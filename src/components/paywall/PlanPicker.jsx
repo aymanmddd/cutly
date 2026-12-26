@@ -14,8 +14,8 @@ export default function PlanPicker({ plans, selected, onSelect }) {
             onClick={() => onSelect(plan.id)}
             className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition active:scale-[0.995] ${
               active
-                ? "border-flame bg-white ring-1 ring-flame"
-                : "border-ink/12 bg-white/50 hover:border-ink/25 hover:bg-white"
+                ? "border-flame bg-surface ring-1 ring-flame"
+                : "border-ink/12 bg-surface/50 hover:border-ink/25 hover:bg-surface"
             }`}
           >
             <span className="min-w-0">

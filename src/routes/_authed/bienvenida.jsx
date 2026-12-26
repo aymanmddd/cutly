@@ -410,7 +410,10 @@ function Bienvenida() {
           "Sin cortes ni subtítulos: no hemos podido leer su audio",
         ],
         aplicado: [],
-        avisos: ["Este archivo no se deja procesar aquí: te lo damos sin tocar."],
+        avisos: [
+          "Este archivo no se deja procesar aquí: te lo damos sin tocar.",
+          ...(dePago ? [] : ["Como no se puede reprocesar, este sale sin la marca de agua de Cutly."]),
+        ],
       };
       setPaso(4);
       setMontando(false);

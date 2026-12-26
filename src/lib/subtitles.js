@@ -349,21 +349,33 @@ export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = {}) {
   });
 }
 
-// La C de Cutly, con el mismo trazado del icono: arco abierto a la derecha y cuña naranja.
-function dibujarC(pincel, x, y, lado, color, cuna) {
-  const k = lado / 120;
+// Una sola familia para todo el logo: la C es la letra «C» de esa misma fuente.
+const FAMILIA_LOGO = '"Instrument Serif", Georgia, serif';
+const ALTO_MAYUSCULA = 0.7;
+
+function fuenteLogo(lado) {
+  return `400 ${Math.round(lado / ALTO_MAYUSCULA)}px ${FAMILIA_LOGO}`;
+}
+
+// La C como letra, con la cuña naranja dentro de su hueco.
+function dibujarLetraC(pincel, x, yTop, lado, color, cuna) {
   if (pincel.save) pincel.save();
-  pincel.lineWidth = 22 * k;
-  pincel.lineCap = "round";
-  pincel.strokeStyle = color;
-  pincel.beginPath();
-  pincel.arc(x + 60 * k, y + 60 * k, 38 * k, Math.PI / 4, (7 * Math.PI) / 4, false);
-  pincel.stroke();
+  if ("letterSpacing" in pincel) pincel.letterSpacing = "0px";
+  pincel.font = fuenteLogo(lado);
+  pincel.textAlign = "left";
+  pincel.textBaseline = "alphabetic";
+  pincel.fillStyle = color;
+  pincel.fillText("C", x, yTop + lado);
+
+  const ancho = pincel.measureText("C").width;
+  const altoCuna = lado * 0.5;
+  const centroX = x + ancho * 0.52;
+  const centroY = yTop + lado * 0.5;
   pincel.fillStyle = cuna;
   pincel.beginPath();
-  pincel.moveTo(x + 90 * k, y + 42 * k);
-  pincel.lineTo(x + 90 * k, y + 78 * k);
-  pincel.lineTo(x + 114 * k, y + 60 * k);
+  pincel.moveTo(centroX, centroY - altoCuna / 2);
+  pincel.lineTo(centroX, centroY + altoCuna / 2);
+  pincel.lineTo(centroX + altoCuna * 0.55, centroY);
   pincel.closePath();
   pincel.fill();
   if (pincel.restore) pincel.restore();
@@ -374,19 +386,22 @@ function dibujarC(pincel, x, y, lado, color, cuna) {
 export function dibujarMarcaAgua(pincel, ancho, alto) {
   const lado = Math.max(26, Math.round(alto * 0.026));
   const texto = "UTLY";
-  const relleno = lado * 0.3;
+  const relleno = lado * 0.28;
 
   if (pincel.save) pincel.save();
-  pincel.font = `700 ${Math.round(lado * 0.55)}px Manrope, system-ui, sans-serif`;
-  if ("letterSpacing" in pincel) pincel.letterSpacing = "-0.02em";
+  if ("letterSpacing" in pincel) pincel.letterSpacing = "0px";
+  pincel.font = fuenteLogo(lado);
   pincel.textAlign = "left";
   pincel.textBaseline = "alphabetic";
+  const anchoC = pincel.measureText("C").width;
 
-  // La punta de la cuña está al 95% del ancho de la C: la palabra arranca pegada a ella.
-  const xTexto = relleno + lado * 1.05;
+  pincel.font = fuenteLogo(lado * 0.5);
+  if ("letterSpacing" in pincel) pincel.letterSpacing = "-0.02em";
   const anchoTexto = pincel.measureText(texto).width;
+
+  const xTexto = relleno + anchoC + lado * 0.1;
   const anchoCaja = xTexto + anchoTexto + relleno;
-  const altoCaja = lado + relleno * 1.2;
+  const altoCaja = lado + relleno * 1.4;
   const margen = Math.round(Math.min(ancho, alto) * 0.018);
   const x = ancho - margen - anchoCaja;
   const y = alto - margen - altoCaja;
@@ -397,11 +412,13 @@ export function dibujarMarcaAgua(pincel, ancho, alto) {
   pincel.fill();
 
   const yC = y + (altoCaja - lado) / 2;
-  dibujarC(pincel, x + relleno, yC, lado, "#f7f1e9", "#df4b26");
+  dibujarLetraC(pincel, x + relleno, yC, lado, "#f7f1e9", "#df4b26");
 
-  // La palabra apoya en la base de la C, no en su eje central.
+  // La palabra apoya en la base de la C: misma línea, misma familia.
+  pincel.font = fuenteLogo(lado * 0.5);
+  if ("letterSpacing" in pincel) pincel.letterSpacing = "-0.02em";
   pincel.fillStyle = "#f7f1e9";
-  pincel.fillText(texto, x + xTexto, yC + lado * (109 / 120));
+  pincel.fillText(texto, x + xTexto, yC + lado);
   pincel.globalAlpha = 1;
   if (pincel.restore) pincel.restore();
 }

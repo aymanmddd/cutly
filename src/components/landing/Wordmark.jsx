@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import CutlyMark from "@/components/landing/CutlyMark";
 
 const LETRAS = ["U", "T", "L", "Y"];
 const GESTO = 120; // la C se aplasta y vuelve antes de que salga la palabra
@@ -54,23 +53,29 @@ export default function Wordmark() {
     GESTO + (abierto ? LETRAS.length - 1 - indice : indice) * PASO;
 
   return (
-    <span className="inline-flex items-end overflow-visible">
+    // Una sola familia y un solo peso para la C y para la palabra, apoyadas en la misma línea.
+    <span className="inline-flex items-baseline overflow-visible font-display text-[38px] font-normal leading-none text-ink sm:text-[66px]">
       <button
         type="button"
         onClick={alternar}
         aria-label="Cutly"
-        className="flex h-8 w-8 shrink-0 items-center justify-center overflow-visible sm:h-14 sm:w-14"
+        className="relative shrink-0 overflow-visible font-display font-normal leading-none text-ink"
       >
         <span
           key={`c-${golpe}`}
-          className={`flex h-full w-full ${golpe > 0 && !reducido ? "animate-c-press" : ""}`}
+          className={`relative inline-block ${golpe > 0 && !reducido ? "animate-c-press" : ""}`}
         >
-          <CutlyMark className="h-full w-full" />
+          C
+          {/* La cuña: el único naranja, dentro del hueco de la C y sin tocar el trazo. */}
+          <span
+            aria-hidden="true"
+            className="absolute left-[50%] top-1/2 h-0 w-0 -translate-y-1/2 border-y-[0.18em] border-y-transparent border-l-[0.2em] border-l-[#FF6B3D]"
+          />
         </span>
       </button>
 
-      {/* Apoyada en la base de la C, pegada a la cuña, sin alto fijo ni recortes. */}
-      <span className="ml-1 inline-flex shrink-0 translate-y-[1.65px] items-end gap-[1px] overflow-visible whitespace-nowrap font-body text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:translate-y-[2.95px] sm:text-[36px]">
+      {/* La C redonda baja un pelo por debajo de la línea: las letras la siguen para quedar a ras. */}
+      <span className="ml-[3px] inline-flex shrink-0 translate-y-0 items-baseline gap-[0.02em] overflow-visible whitespace-nowrap text-[0.5em] leading-none tracking-[-0.02em] sm:translate-y-[1.5px]">
         {LETRAS.map((letra, indice) => (
           <span
             key={`${letra}-${indice}`}

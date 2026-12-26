@@ -10,16 +10,64 @@ export async function decodificar(file) {
   }
 }
 
+// La pista puede venir en estéreo o con varios canales: se mezcla a mono una sola vez
+// y todos los tramos salen de esa misma mezcla del archivo completo.
+const mezclas = new WeakMap();
+
+export function monoDeBuffer(buffer) {
+  const guardada = mezclas.get(buffer);
+  if (guardada) return guardada;
+
+  const origen = buffer.getChannelData(0);
+  const canales = Math.max(1, buffer.numberOfChannels || 1);
+  let mono = origen;
+  if (canales > 1) {
+    mono = new Float32Array(origen.length);
+    for (let canal = 0; canal < canales; canal += 1) {
+      const datos = buffer.getChannelData(canal);
+      for (let i = 0; i < origen.length; i += 1) mono[i] += (datos[i] || 0) / canales;
+    }
+  }
+  mezclas.set(buffer, mono);
+  return mono;
+}
+
+// Posición del tramo en muestras del búfer original, con la tasa real del audio.
+function limites(buffer, desde, hasta) {
+  const origen = monoDeBuffer(buffer);
+  const tasa = buffer.sampleRate || 16000;
+  const inicio = Math.min(origen.length, Math.max(0, Math.round((Number(desde) || 0) * tasa)));
+  const fin = Math.min(origen.length, Math.max(inicio, Math.round((Number(hasta) || 0) * tasa)));
+  return { origen, tasa, inicio, fin };
+}
+
+const aDb = (valor) => (valor > 0 ? Math.round(20 * Math.log10(valor) * 10) / 10 : -90);
+
+// Pico y media del tramo en dB: un tramo mudo se ve aquí antes de subirlo.
+export function medirEnergia(buffer, desde = 0, hasta = buffer.duration) {
+  const { origen, inicio, fin } = limites(buffer, desde, hasta);
+  let pico = 0;
+  let suma = 0;
+  for (let i = inicio; i < fin; i += 1) {
+    const valor = origen[i] || 0;
+    const absoluto = Math.abs(valor);
+    if (absoluto > pico) pico = absoluto;
+    suma += valor * valor;
+  }
+  const muestras = Math.max(0, fin - inicio);
+  return { pico: aDb(pico), media: aDb(muestras ? Math.sqrt(suma / muestras) : 0) };
+}
+
 // Recorta el audio a un tramo concreto: cada trozo se transcribe por su cuenta.
 export function wavDeBuffer(buffer, desde = 0, hasta = buffer.duration) {
   const rate = 16000;
-  const origen = buffer.getChannelData(0);
-  const inicio = Math.max(0, Math.floor(desde * buffer.sampleRate));
-  const fin = Math.min(origen.length, Math.floor(hasta * buffer.sampleRate));
-  const ratio = buffer.sampleRate / rate;
-  const largo = Math.max(0, Math.floor((fin - inicio) / ratio));
+  const { origen, tasa, inicio, fin } = limites(buffer, desde, hasta);
+  const largo = Math.max(0, Math.floor(((fin - inicio) * rate) / tasa));
   const datos = new Float32Array(largo);
-  for (let i = 0; i < largo; i += 1) datos[i] = origen[inicio + Math.floor(i * ratio)] || 0;
+  for (let i = 0; i < largo; i += 1) {
+    const posicion = inicio + Math.floor((i * tasa) / rate);
+    datos[i] = posicion < fin ? origen[posicion] || 0 : 0;
+  }
 
   const bytes = new ArrayBuffer(44 + largo * 2);
   const vista = new DataView(bytes);

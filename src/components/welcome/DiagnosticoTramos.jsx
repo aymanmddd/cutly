@@ -2,6 +2,11 @@ function segundos(valor) {
   return `${String(valor ?? 0).replace(".", ",")} s`;
 }
 
+function db(valor) {
+  if (typeof valor !== "number") return "— dB";
+  return `${String(valor).replace(".", ",")} dB`;
+}
+
 // Solo con ?debug=1: una línea por tramo con el motivo técnico real del fallo.
 export default function DiagnosticoTramos({ lineas = [] }) {
   if (!lineas.length) return null;
@@ -20,8 +25,12 @@ export default function DiagnosticoTramos({ lineas = [] }) {
             {" · "}
             {linea.kb} KB
             {" · "}
+            pico {db(linea.pico)} · media {db(linea.media)}
+            {" · "}
             {linea.ok
-              ? "ok"
+              ? linea.repartido
+                ? "ok (repartido)"
+                : "ok"
               : linea.vacio
                 ? "sin voz"
                 : `error ${linea.status ?? "sin código"}`}

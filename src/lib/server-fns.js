@@ -107,7 +107,14 @@ export const transcribirVoz = createServerFn({ method: "POST" })
         .asServiceRole.integrations.Core.TranscribeAudio({ audio_url: data.fileUri });
       const texto = String(transcripcion || "").trim();
       if (texto.length < 2) {
-        return { ok: false, error: "No hemos encontrado voz en este vídeo.", detalle: "transcripción vacía" };
+        // El servicio respondió bien: simplemente no había voz en ese tramo.
+        return {
+          ok: false,
+          vacio: true,
+          status: 200,
+          error: "No hemos encontrado voz en este vídeo.",
+          detalle: "transcripción vacía",
+        };
       }
       return { ok: true, texto };
     } catch (error) {

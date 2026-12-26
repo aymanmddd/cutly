@@ -1,6 +1,7 @@
 import { Download, SlidersHorizontal } from "lucide-react";
 import VersionBar from "@/components/welcome/VersionBar";
 import CambiosVersion from "@/components/welcome/CambiosVersion";
+import DiagnosticoTramos from "@/components/welcome/DiagnosticoTramos";
 import { formatClock } from "@/lib/videoAnalysis";
 
 function extension(tipo) {
@@ -15,6 +16,7 @@ export default function StepFinish({
   versiones = [],
   activa = 0,
   comparando = false,
+  debug = false,
   onCambiar,
   onComparar,
   onRetocar,
@@ -149,6 +151,8 @@ export default function StepFinish({
           {aviso}
         </p>
       ))}
+
+      {debug && <DiagnosticoTramos lineas={montaje.diagnostico || []} />}
 
       <VersionBar
         versiones={versiones}

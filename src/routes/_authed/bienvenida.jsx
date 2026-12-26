@@ -32,6 +32,8 @@ import SiteFooter from "@/components/SiteFooter";
 import { medir } from "@/lib/analytics";
 
 export const Route = createFileRoute("/_authed/bienvenida")({
+  // ?debug=1 enseña el diagnóstico de la transcripción tramo a tramo.
+  validateSearch: (search) => (search.debug === "1" ? { debug: 1 } : {}),
   head: () => ({
     meta: [
       { title: "Tu primer vídeo — Cutly" },
@@ -43,6 +45,7 @@ export const Route = createFileRoute("/_authed/bienvenida")({
 
 function Bienvenida() {
   const { user } = Route.useRouteContext();
+  const { debug } = Route.useSearch();
   const navigate = useNavigate();
   const leerCuenta = useServerFn(getEntitlement);
   const reclamarVideo = useServerFn(claimVideo);
@@ -140,7 +143,7 @@ function Bienvenida() {
 
   const intentarSubtitulos = async (idioma) => {
     try {
-      const { trozos, texto, sinTexto, totalTrozos } = await asegurarTranscripcion();
+      const { trozos, texto, sinTexto, totalTrozos, diagnostico } = await asegurarTranscripcion();
       let conTexto = trozos;
       if (idioma !== "video") {
         const traduccion = await traducirTexto({ data: { texto: texto.slice(0, 5000), idioma } });
@@ -153,7 +156,7 @@ function Bienvenida() {
       if (!cues.length) {
         return { ok: false, mensaje: "No hemos podido repartir los subtítulos por el vídeo." };
       }
-      return { ok: true, cues, sinTexto: sinTexto || 0, totalTrozos: totalTrozos || 0 };
+      return { ok: true, cues, sinTexto: sinTexto || 0, totalTrozos: totalTrozos || 0, diagnostico: diagnostico || [] };
     } catch (error) {
       return { ok: false, mensaje: error?.message || "No hemos podido preparar los subtítulos." };
     }
@@ -173,6 +176,7 @@ function Bienvenida() {
             mensaje: "",
             sinTexto: salida.sinTexto || 0,
             totalTrozos: salida.totalTrozos || 0,
+            diagnostico: salida.diagnostico || [],
           }
         : { estado: "error", idioma, cues: [], mensaje: salida.mensaje },
     );
@@ -489,6 +493,7 @@ function Bienvenida() {
           resumen: resumenFinal,
           aplicado: plan.aplicado,
           avisos,
+          diagnostico: subtitulosPrep.diagnostico || [],
         };
         setVersiones([...versiones, version]);
         setActiva(versiones.length);
@@ -691,6 +696,7 @@ function Bienvenida() {
               versiones={versiones}
               activa={activa}
               comparando={comparando}
+              debug={Boolean(debug)}
               onCambiar={setActiva}
               onComparar={() => setComparando((valor) => !valor)}
               onRetocar={() => setPaso(3)}

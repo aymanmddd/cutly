@@ -9,9 +9,9 @@ const CLAVE = "cutly-logo-abierto";
 
 // La C de la animación, con su cuña naranja y el fondo transparente.
 const C_OSCURA =
-  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/10115af1560a240c1512a6bd2efbec32_logo_oscuro.png";
+  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/bc0217b2326eca0ec2de90af367d549f_c_play_oscura.png";
 const C_CLARA =
-  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/ba45a3210b6bfea880c1e45202d47bad_logo_claro.png";
+  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/3204257efaa7940d52f1655899d0b763_c_play_clara.png";
 
 export default function Wordmark() {
   const [abierto, setAbierto] = useState(false);
@@ -76,13 +76,13 @@ export default function Wordmark() {
             src={C_OSCURA}
             alt=""
             aria-hidden="true"
-            className="logo-c-claro h-[38px] w-auto sm:h-[66px]"
+            className="logo-c-claro h-[32px] w-auto sm:h-[57px]"
           />
           <img
             src={C_CLARA}
             alt=""
             aria-hidden="true"
-            className="logo-c-oscuro h-[38px] w-auto sm:h-[66px]"
+            className="logo-c-oscuro h-[32px] w-auto sm:h-[57px]"
           />
         </span>
       </button>

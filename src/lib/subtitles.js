@@ -349,44 +349,55 @@ export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = {}) {
   });
 }
 
-// Marca de agua de Cutly: pequeña, abajo a la derecha, por debajo de los subtítulos.
-// Solo entra en el vídeo gratis; con cualquier plan el vídeo sale limpio.
-export function dibujarMarcaAgua(pincel, ancho, alto) {
-  // Pequeña y pegada a la esquina: siempre por debajo de la banda de subtítulos.
-  const tamano = Math.max(10, Math.round(alto * 0.026));
-  const texto = "cutly";
+// La C de Cutly, con el mismo trazado del icono: arco abierto a la derecha y cuña naranja.
+function dibujarC(pincel, x, y, lado, color, cuna) {
+  const k = lado / 120;
+  if (pincel.save) pincel.save();
+  pincel.lineWidth = 22 * k;
+  pincel.lineCap = "round";
+  pincel.strokeStyle = color;
+  pincel.beginPath();
+  pincel.arc(x + 60 * k, y + 60 * k, 38 * k, Math.PI / 4, (7 * Math.PI) / 4, false);
+  pincel.stroke();
+  pincel.fillStyle = cuna;
+  pincel.beginPath();
+  pincel.moveTo(x + 90 * k, y + 42 * k);
+  pincel.lineTo(x + 90 * k, y + 78 * k);
+  pincel.lineTo(x + 114 * k, y + 60 * k);
+  pincel.closePath();
+  pincel.fill();
+  if (pincel.restore) pincel.restore();
+}
 
-  pincel.font = `800 ${tamano}px Manrope, system-ui, sans-serif`;
+// Marca de agua de Cutly: la C blanca con la cuña naranja y «utly» al lado, abajo a la
+// derecha y por debajo de la banda de subtítulos. Solo en el vídeo gratis.
+export function dibujarMarcaAgua(pincel, ancho, alto) {
+  const lado = Math.max(26, Math.round(alto * 0.026));
+  const texto = "utly";
+  const hueco = lado * 0.14;
+  const relleno = lado * 0.34;
+
+  if (pincel.save) pincel.save();
+  pincel.font = `600 ${Math.round(lado * 0.92)}px "Instrument Serif", Georgia, serif`;
   pincel.textAlign = "left";
   pincel.textBaseline = "middle";
 
   const anchoTexto = pincel.measureText(texto).width;
-  const triangulo = tamano * 0.85;
-  const relleno = tamano * 0.55;
-  const anchoCaja = anchoTexto + triangulo + relleno * 3;
-  const altoCaja = tamano + relleno * 1.6;
+  const anchoCaja = relleno + lado + hueco + anchoTexto + relleno;
+  const altoCaja = lado + relleno * 1.6;
   const margen = Math.round(Math.min(ancho, alto) * 0.018);
   const x = ancho - margen - anchoCaja;
   const y = alto - margen - altoCaja;
 
-  if (pincel.save) pincel.save();
-  pincel.globalAlpha = 0.85;
-  pincel.fillStyle = "rgba(20,18,16,0.72)";
+  pincel.globalAlpha = 0.9;
+  pincel.fillStyle = "rgba(20,18,16,0.55)";
   rectRedondo(pincel, x, y, anchoCaja, altoCaja, altoCaja / 2);
   pincel.fill();
 
-  const centroX = x + relleno + triangulo / 2;
-  const centroY = y + altoCaja / 2;
-  pincel.fillStyle = "#df4b26";
-  pincel.beginPath();
-  pincel.moveTo(centroX - triangulo * 0.28, centroY - triangulo * 0.34);
-  pincel.lineTo(centroX + triangulo * 0.42, centroY);
-  pincel.lineTo(centroX - triangulo * 0.28, centroY + triangulo * 0.34);
-  pincel.closePath();
-  pincel.fill();
+  dibujarC(pincel, x + relleno, y + (altoCaja - lado) / 2, lado, "#f7f1e9", "#df4b26");
 
   pincel.fillStyle = "#f7f1e9";
-  pincel.fillText(texto, x + relleno * 2 + triangulo, centroY);
+  pincel.fillText(texto, x + relleno + lado + hueco, y + altoCaja / 2 + lado * 0.04);
   pincel.globalAlpha = 1;
   if (pincel.restore) pincel.restore();
 }

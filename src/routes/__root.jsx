@@ -17,6 +17,8 @@ export const Route = createRootRoute({
     ],
     // No icon link: the platform adds the app's logo when serving.
     links: [
+      { rel: "icon", type: "image/svg+xml", href: "/cutly-c.svg" },
+      { rel: "apple-touch-icon", href: "/cutly-c.svg" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

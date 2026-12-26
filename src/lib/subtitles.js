@@ -374,11 +374,13 @@ function dibujarC(pincel, x, y, lado, color, cuna) {
 export function dibujarMarcaAgua(pincel, ancho, alto) {
   const lado = Math.max(26, Math.round(alto * 0.026));
   const texto = "utly";
-  const hueco = lado * 0.14;
+  const hueco = lado * 0.18;
   const relleno = lado * 0.34;
 
   if (pincel.save) pincel.save();
-  pincel.font = `600 ${Math.round(lado * 0.92)}px "Instrument Serif", Georgia, serif`;
+  // La C manda: «utly» se queda en el 30% de su alto.
+  pincel.font = `700 ${Math.round(lado * 0.42)}px Manrope, system-ui, sans-serif`;
+  if ("letterSpacing" in pincel) pincel.letterSpacing = "-0.03em";
   pincel.textAlign = "left";
   pincel.textBaseline = "middle";
 

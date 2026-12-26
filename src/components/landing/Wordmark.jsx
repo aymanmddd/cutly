@@ -9,9 +9,9 @@ const CLAVE = "cutly-logo-abierto";
 
 // La C de la animación, con su cuña naranja y el fondo transparente.
 const C_OSCURA =
-  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/a871e7dd2bffaca9d15d80d4d110ff47_c_oscura.png";
+  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/fec73be690fb832d7894ddbff8630ca6_c_oscura.png";
 const C_CLARA =
-  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/f045aa0b8f7261ce6f995cd3feacf6e3_c_clara.png";
+  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/4282f049fd1f5d5222313423c44c92c0_c_clara.png";
 
 export default function Wordmark() {
   const [abierto, setAbierto] = useState(false);

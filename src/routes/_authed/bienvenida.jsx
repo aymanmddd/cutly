@@ -54,6 +54,7 @@ function Bienvenida() {
   const [archivo, setArchivo] = useState(null);
   const [result, setResult] = useState(null);
   const [analizando, setAnalizando] = useState(false);
+  const [reintentando, setReintentando] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [errorArchivo, setErrorArchivo] = useState(null);
   const [avisoDuracion, setAvisoDuracion] = useState("");
@@ -314,11 +315,32 @@ function Bienvenida() {
     setPaso(3);
   };
 
-  // Qué hacer cuando el navegador no puede leer el audio: se elige en el paso 2.
-  const elegirAudioIlegible = (id) => {
-    const nuevo = { ...estilo, audioIlegible: id };
+  // La opción de audio manda desde el paso 2 y desde el paso 3.
+  const elegirAudio = (id) => {
+    const nuevo = { ...estilo, audio: id };
     setEstilo(nuevo);
     guardarEstilo(nuevo).catch(() => {});
+  };
+
+  // Reintento con el otro método de lectura: un toque de verdad despierta el audio del navegador.
+  const reintentarAudio = async () => {
+    if (!archivo || !result || reintentando) return;
+    prepararAudio();
+    setReintentando(true);
+    try {
+      const meta = { duration: result.duration, width: result.width, height: result.height };
+      const nuevo = await analyzeVideo(archivo, () => {}, meta);
+      setResult(nuevo);
+      if (nuevo.audio) {
+        transcripcionRef.current = null;
+        setDoblaje({ estado: "idle", idioma: null, voz: null, mensaje: "" });
+        setSubtitulosPrep({ estado: "idle", idioma: null, cues: [], mensaje: "" });
+      }
+    } catch {
+      /* se queda como estaba: el montaje no se bloquea */
+    } finally {
+      setReintentando(false);
+    }
   };
 
   // Sin ningún await antes de montarVideo: el navegador exige el toque del usuario
@@ -332,12 +354,11 @@ function Bienvenida() {
     // Sin voz legible no hay nada que doblar: se cae a las otras opciones de audio.
     const quiereDoblaje = plan.doblaje.activo && Boolean(result.audio);
     const doblajeListo = doblaje.estado === "listo" && doblaje.idioma === plan.doblaje.idioma;
-    if (quiereDoblaje && !doblajeListo) return;
+    // La voz doblada no para el montaje: si no está lista, sale con el audio elegido.
     const conDoblaje = quiereDoblaje && doblajeListo;
 
-    // Sin audio legible no hay cortes ni subtítulos: «dejarlo igual» es el archivo original,
-    // sin recomprimir nada.
-    if (!result.audio && !conDoblaje && plan.audioIlegible === "igual" && !plan.musica) {
+    // Sin audio legible y con la voz pedida, se entrega el archivo original sin recomprimir.
+    if (!result.audio && !conDoblaje && plan.audio === "original") {
       const original = {
         url: URL.createObjectURL(archivo),
         estilo: nuevoEstilo,
@@ -365,7 +386,11 @@ function Bienvenida() {
       return;
     }
 
-    const todos = result.silencesAll || result.silences || [];
+    // Cortar por voz en vez de por silencio: aguanta el ruido de fondo.
+    const todos =
+      result.audio && plan.corteVoz === "voz"
+        ? result.silencesVozAll || []
+        : result.silencesAll || result.silences || [];
     const corte = plan.sinCortes
       ? { silences: [], silenceTotal: 0 }
       : filtrarSilencios(todos, plan.minSilencio);
@@ -375,20 +400,29 @@ function Bienvenida() {
       : plan.recortarExtremos
         ? conExtremos(corte.silences, todos, result.duration)
         : corte.silences;
-    // Si el navegador no pudo leer el audio, manda la respuesta de «audio ilegible».
+    // Nunca se para el montaje por el audio: sin lectura, manda la opción elegida.
     const modoAudio = conDoblaje
       ? "doblaje"
       : result.audio
         ? plan.audio
-        : plan.audioIlegible === "musica"
-          ? "musica"
-          : "quitar";
+        : plan.audio === "quitar"
+          ? "quitar"
+          : "musica";
     const total = Math.max(
       0,
       result.duration -
         (conDoblaje ? 0 : cortes.reduce((suma, tramo) => suma + (tramo.end - tramo.start), 0)),
     );
     const avisos = [...plan.avisos];
+    if (quiereDoblaje && !conDoblaje) {
+      avisos.push("La voz doblada no está lista: esta versión sale con el audio que elegiste.");
+    }
+    if (!result.audio && plan.audio === "mezcla") {
+      avisos.push("Sin leer la voz no se puede mezclar: esta versión sale solo con música.");
+    }
+    if (!result.audio && plan.subtitulos.activo) {
+      avisos.push("Este vídeo sale sin subtítulos: no hemos podido leer su voz.");
+    }
     const cuesSub =
       plan.subtitulos.activo &&
       subtitulosPrep.estado === "listo" &&
@@ -597,8 +631,10 @@ function Bienvenida() {
             (result ? (
               <StepCut
                 result={result}
-                audioIlegible={estilo.audioIlegible}
-                onElegirAudio={elegirAudioIlegible}
+                audio={estilo.audio}
+                onElegirAudio={elegirAudio}
+                onReintentar={reintentarAudio}
+                reintentando={reintentando}
                 onContinuar={continuar}
                 onSkip={() => saltar("corte")}
               />
@@ -633,6 +669,8 @@ function Bienvenida() {
               onDoblar={prepararDoblaje}
               subtitulosPrep={subtitulosPrep}
               onSubtitulos={prepararSubtitulos}
+              onReintentar={reintentarAudio}
+              reintentando={reintentando}
               onListo={montar}
               onVolver={() => setPaso(2)}
             />

@@ -132,21 +132,53 @@ export function leerMetadatos(file) {
 
 // Tres intentos, en este orden: el archivo, su reproducción y ffmpeg. Solo si los tres
 // fallan se avisa. Devuelve { buffer } o { motivo: "formato" | "sin-sonido" }.
+// Un método que no contesta no puede dejar el análisis a medias.
+function conLimite(promesa, ms) {
+  return Promise.race([
+    promesa.catch(() => null),
+    new Promise((listo) => setTimeout(() => listo(null), ms)),
+  ]);
+}
+
 async function readAudio(file, duracion, onStep) {
   const directo = await decodificarBlob(await file.arrayBuffer());
   if (directo) return tieneSonido(directo) ? { buffer: directo } : { motivo: "sin-sonido" };
 
-  const capturado = await audioPorReproduccion(file, duracion, onStep).catch(() => null);
+  const capturado = await conLimite(
+    audioPorReproduccion(file, duracion, onStep),
+    duracion * 1000 + 15000,
+  );
   if (capturado && tieneSonido(capturado) && audioCompleto(capturado, duracion)) {
     return { buffer: capturado };
   }
 
-  const extraido = await audioPorFfmpeg(file, onStep).catch(() => null);
+  const extraido = await conLimite(audioPorFfmpeg(file, onStep), 120000);
   if (extraido && tieneSonido(extraido) && audioCompleto(extraido, duracion)) {
     return { buffer: extraido };
   }
 
   return { motivo: "formato" };
+}
+
+// Tramos por debajo del umbral: silencio puro o «no se oye voz», según el umbral.
+function detectarTramos(levels, frames, frameSize, rate, limite, threshold) {
+  const tramos = [];
+  let inicio = -1;
+  for (let i = 0; i < frames; i += 1) {
+    const callado = levels[i] < threshold;
+    if (callado && inicio === -1) inicio = i;
+    if (!callado && inicio !== -1) {
+      const start = (inicio * frameSize) / rate;
+      const end = Math.min((i * frameSize) / rate, limite);
+      if (end - start >= MIN_SILENCE_SECONDS) tramos.push({ start, end });
+      inicio = -1;
+    }
+  }
+  if (inicio !== -1) {
+    const start = (inicio * frameSize) / rate;
+    if (limite - start >= MIN_SILENCE_SECONDS) tramos.push({ start, end: limite });
+  }
+  return tramos;
 }
 
 export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
@@ -167,6 +199,9 @@ export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
       silences: [],
       silencesAll: [],
       silenceTotal: 0,
+      silencesVoz: [],
+      silencesVozAll: [],
+      silenceTotalVoz: 0,
       finalDuration: total,
     };
   }
@@ -194,26 +229,14 @@ export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
   const loud = sorted[Math.floor(sorted.length * 0.9)] || 0;
   const threshold = Math.max(0.006, loud * 0.07);
 
-  const silencesAll = [];
-  let runStart = -1;
-  for (let i = 0; i < frames; i += 1) {
-    const quiet = levels[i] < threshold;
-    if (quiet && runStart === -1) runStart = i;
-    if (!quiet && runStart !== -1) {
-      const start = (runStart * frameSize) / rate;
-      const end = Math.min((i * frameSize) / rate, audioDuration);
-      if (end - start >= MIN_SILENCE_SECONDS) silencesAll.push({ start, end });
-      runStart = -1;
-    }
-  }
-  if (runStart !== -1) {
-    const start = (runStart * frameSize) / rate;
-    if (audioDuration - start >= MIN_SILENCE_SECONDS) {
-      silencesAll.push({ start, end: audioDuration });
-    }
-  }
-
+  const silencesAll = detectarTramos(levels, frames, frameSize, rate, audioDuration, threshold);
   const { silences, silenceTotal } = filtrarSilencios(silencesAll);
+
+  // Segundo umbral, mucho más alto: los tramos donde no se oye voz aunque haya ruido de fondo.
+  const thresholdVoz = Math.max(0.015, loud * 0.35);
+  const silencesVozAll = detectarTramos(levels, frames, frameSize, rate, audioDuration, thresholdVoz);
+  const { silences: silencesVoz, silenceTotal: silenceTotalVoz } = filtrarSilencios(silencesVozAll);
+
   return {
     duration: total,
     width: meta.width,
@@ -224,6 +247,9 @@ export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
     silences,
     silencesAll,
     silenceTotal,
+    silencesVoz,
+    silencesVozAll,
+    silenceTotalVoz,
     finalDuration: Math.max(0, total - silenceTotal),
   };
 }

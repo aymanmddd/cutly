@@ -26,7 +26,7 @@ export function interpretarPrompt(estilo = {}) {
     texto = "",
     audio = "decide",
     ruido = "decide",
-    audioIlegible = "decide",
+    corteVoz = "decide",
     doblaje = "decide",
     idiomaDoblaje = "decide",
     subtitulos = "decide",
@@ -210,8 +210,14 @@ export function interpretarPrompt(estilo = {}) {
   if (formatoFinal === "vertical") aplicado.push("encuadre vertical 9:16");
   if (formatoFinal === "horizontal") aplicado.push("encuadre horizontal 16:9");
 
-  // Qué hacer cuando el navegador no puede leer el audio del archivo.
-  const audioIlegibleFinal = audioIlegible === "decide" ? "igual" : audioIlegible;
+  // Cortar por silencio puro o solo donde no se oye voz (aguanta el ruido de fondo).
+  let corteVozFinal = corteVoz === "decide" ? "silencio" : corteVoz;
+  if (/(no se oiga|cuando hable|solo cuando habl|tramos sin voz|sin voz de fondo)/.test(t)) {
+    corteVozFinal = "voz";
+  } else if (/por silencio/.test(t)) {
+    corteVozFinal = "silencio";
+  }
+  if (corteVozFinal === "voz") aplicado.push("cortes solo donde no hay voz");
 
   // ---- Estilo visual y extras ----
   let tonoFinal = tono;
@@ -252,7 +258,11 @@ export function interpretarPrompt(estilo = {}) {
   } else if (sinCortes) {
     resumen.push("No corto nada: el vídeo va como está");
   } else {
-    resumen.push(`Quito los silencios de más de ${seg(minSilencio)}`);
+    resumen.push(
+      corteVozFinal === "voz"
+        ? `Corto solo donde no se oye voz (${seg(minSilencio)} o más)`
+        : `Quito los silencios de más de ${seg(minSilencio)}`,
+    );
     if (recortarExtremos) resumen.push("Recorto el principio y el final");
   }
 
@@ -332,7 +342,7 @@ export function interpretarPrompt(estilo = {}) {
       color: colorFinal,
       fondo: fondoFinal,
     },
-    audioIlegible: audioIlegibleFinal,
+    corteVoz: corteVozFinal,
     musica,
     sinCortes,
     recortarExtremos: sinCortes ? false : recortarExtremos,

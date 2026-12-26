@@ -9,6 +9,7 @@ import {
   ARREGLOS_EXCLUSIVOS,
   AUDIO,
   COLOR_SUB,
+  CORTE_SONIDO,
   CUANTO_CORTAR,
   DOBLAJE,
   DURACION,
@@ -19,7 +20,6 @@ import {
   EXTRAS_EXCLUSIVOS,
   FONDO_SUB,
   FORMATO,
-  ILEGIBLE,
   POSICION_SUB,
   RITMO,
   RUIDO,
@@ -37,6 +37,8 @@ export default function StepStyle({
   onDoblar,
   subtitulosPrep,
   onSubtitulos,
+  onReintentar,
+  reintentando,
 }) {
   const [estilo, setEstilo] = useState(inicial);
   const [revisando, setRevisando] = useState(false);
@@ -120,11 +122,43 @@ export default function StepStyle({
       <div className="mt-5 space-y-5 rounded-3xl border border-ink/12 bg-white/60 p-5">
         <PreguntaGrupo
           titulo="El audio"
-          ayuda="Qué hacemos con la voz y la música."
+          ayuda="Siempre hay una opción que funciona, se lea o no se lea la voz."
           opciones={AUDIO}
           valor={estilo.audio}
           onElegir={cambiar("audio")}
         />
+
+        {!puedeDoblar && (
+          <div className="rounded-2xl bg-flame/10 px-3.5 py-3">
+            <p className="text-[12.5px] font-extrabold text-flame">
+              {estilo.audio === "mezcla"
+                ? "Sin leer la voz no se puede mezclar: esta versión sale solo con música."
+                : "No hemos podido leer el audio de este vídeo."}
+            </p>
+            <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+              «Quitar el audio» y «poner música» funcionan igual. Con «Mantener la voz» te damos el
+              vídeo tal cual lo subiste.
+            </p>
+            <button
+              type="button"
+              onClick={onReintentar}
+              disabled={reintentando}
+              className="mt-2 h-9 rounded-full border border-flame/40 px-3.5 text-[12px] font-extrabold text-flame transition hover:bg-flame/10 disabled:opacity-60"
+            >
+              {reintentando ? "Probando otra vez…" : "Intentar leerlo otra vez"}
+            </button>
+          </div>
+        )}
+
+        {puedeDoblar && (
+          <PreguntaGrupo
+            titulo="Cómo cortar por el sonido"
+            ayuda="Por silencio se nota más; por voz aguanta el ruido de fondo."
+            opciones={CORTE_SONIDO}
+            valor={estilo.corteVoz}
+            onElegir={cambiar("corteVoz")}
+          />
+        )}
 
         <PreguntaGrupo
           titulo="¿Quieres traducir la voz?"
@@ -190,14 +224,6 @@ export default function StepStyle({
           opciones={RUIDO}
           valor={estilo.ruido}
           onElegir={cambiar("ruido")}
-        />
-
-        <PreguntaGrupo
-          titulo="Si el audio no se puede leer"
-          ayuda="Cuando el navegador no sabe decodificar el sonido del archivo."
-          opciones={ILEGIBLE}
-          valor={estilo.audioIlegible}
-          onElegir={cambiar("audioIlegible")}
         />
 
         <PreguntaGrupo

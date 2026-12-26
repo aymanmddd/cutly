@@ -72,7 +72,7 @@ export async function audioPorReproduccion(file, duracion = 60, onStep = () => {
   video.preload = "auto";
   video.muted = true;
   video.style.cssText =
-    "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    "position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1";
   document.body.appendChild(video);
 
   let recorder = null;
@@ -116,7 +116,9 @@ export async function audioPorReproduccion(file, duracion = 60, onStep = () => {
     await contexto.resume().catch(() => {});
     // Un contexto en pausa graba silencio: mejor pasar al siguiente camino ya.
     if (contexto.state !== "running") throw new Error("audio en pausa");
-    await video.play();
+    // play() puede quedarse esperando para siempre: nunca puede parar el análisis.
+    await Promise.race([video.play(), new Promise((listo) => window.setTimeout(listo, 4000))]);
+    if (video.paused) throw new Error("no arranca");
     // Ya corre: se sube el volumen para que el audio llegue al grabador.
     video.muted = false;
     video.volume = 1;
@@ -140,7 +142,11 @@ export async function audioPorReproduccion(file, duracion = 60, onStep = () => {
     /* ya estaba parado */
   }
 
-  const blob = await grabado;
+  // Si el grabador no contesta, se sigue sin él.
+  const blob = await Promise.race([
+    grabado,
+    new Promise((listo) => window.setTimeout(() => listo(null), 3000)),
+  ]);
   if (reloj) window.clearTimeout(reloj);
   try {
     video.pause();

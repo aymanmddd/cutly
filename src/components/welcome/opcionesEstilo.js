@@ -3,8 +3,15 @@ export const DECIDE = { id: "decide", label: "Que decida Cutly" };
 export const AUDIO = [
   { id: "original", label: "Mantener la voz" },
   { id: "mezcla", label: "Voz + música de fondo" },
-  { id: "musica", label: "Solo música" },
-  { id: "quitar", label: "Sin audio" },
+  { id: "musica", label: "Quitar el audio y poner música" },
+  { id: "quitar", label: "Quitar el audio y dejar solo la imagen" },
+  DECIDE,
+];
+
+// Cómo se busca lo que sobra: silencio puro o solo donde no se oye voz.
+export const CORTE_SONIDO = [
+  { id: "silencio", label: "Por silencio" },
+  { id: "voz", label: "Solo cuando no se oiga voz" },
   DECIDE,
 ];
 
@@ -20,10 +27,11 @@ export const RUIDO = [
   DECIDE,
 ];
 
-export const ILEGIBLE = [
-  { id: "igual", label: "Dejarlo igual" },
-  { id: "silencio", label: "Quitar el audio" },
-  { id: "musica", label: "Poner música" },
+// Lo que se ofrece cuando el audio no se puede leer. Son los mismos valores que AUDIO.
+export const SALIDAS = [
+  { id: "original", label: "Dejarlo igual" },
+  { id: "quitar", label: "Quitar el audio y dejar solo la imagen" },
+  { id: "musica", label: "Quitar el audio y poner música" },
   DECIDE,
 ];
 

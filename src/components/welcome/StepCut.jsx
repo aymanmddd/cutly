@@ -1,14 +1,14 @@
 import SilenceTimeline from "@/components/taste/SilenceTimeline";
 import PreguntaGrupo from "@/components/welcome/PreguntaGrupo";
-import { ILEGIBLE } from "@/components/welcome/opcionesEstilo";
+import { SALIDAS } from "@/components/welcome/opcionesEstilo";
 import { cutList, formatClock, formatSpan } from "@/lib/videoAnalysis";
-
-const SALIDAS = ILEGIBLE.filter((opcion) => opcion.id !== "decide");
 
 export default function StepCut({
   result,
-  audioIlegible,
+  audio,
   onElegirAudio,
+  onReintentar,
+  reintentando,
   onContinuar,
   onSkip,
 }) {
@@ -43,7 +43,10 @@ export default function StepCut({
             <p className="mt-2 text-[13.5px] leading-snug text-ink-soft">
               {sinSonido
                 ? "Lo hemos escuchado y no hay voz que cortar: el vídeo va sin cortes por silencio."
-                : "El audio va en un formato que este navegador no lee, así que esta vez no hay cortes, ni subtítulos, ni doblaje."}
+                : "Hemos probado a leerlo de las tres formas y el audio va en un formato que este navegador no lee: no hay cortes, ni subtítulos, ni doblaje."}
+            </p>
+            <p className="mt-2 text-[13.5px] leading-snug text-ink-soft">
+              El montaje no se para por eso: elige cómo lo quieres y sale.
             </p>
           </>
         ) : hayCortes ? (
@@ -80,11 +83,19 @@ export default function StepCut({
         <div className="mt-3 rounded-3xl border border-ink/12 bg-white/60 p-5">
           <PreguntaGrupo
             titulo="Qué hacemos con el vídeo"
-            ayuda="Elige una: es lo único que podemos tocar sin leer el audio."
+            ayuda="Con las tres el montaje sale igual."
             opciones={SALIDAS}
-            valor={audioIlegible}
+            valor={audio}
             onElegir={onElegirAudio}
           />
+          <button
+            type="button"
+            onClick={onReintentar}
+            disabled={reintentando}
+            className="mt-4 h-10 w-full rounded-full border border-ink/15 text-[12.5px] font-extrabold text-ink transition hover:border-ink/35 hover:bg-white disabled:opacity-60"
+          >
+            {reintentando ? "Probando otra vez…" : "Intentar leerlo otra vez"}
+          </button>
         </div>
       )}
 

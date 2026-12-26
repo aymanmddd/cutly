@@ -177,3 +177,20 @@
     animation: none !important;
   }
 }
+
+/* La C del logo: la oscura sobre tema claro y la clara sobre tema oscuro. */
+.logo-c-oscuro {
+  display: block;
+}
+
+.logo-c-claro {
+  display: none;
+}
+
+html[data-theme="claro"] .logo-c-oscuro {
+  display: none;
+}
+
+html[data-theme="claro"] .logo-c-claro {
+  display: block;
+}

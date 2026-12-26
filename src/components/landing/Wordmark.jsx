@@ -7,6 +7,12 @@ const PASO = 60;
 const ENTRADA = 120;
 const CLAVE = "cutly-logo-abierto";
 
+// La C de la animación, con su cuña naranja y el fondo transparente.
+const C_OSCURA =
+  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/a871e7dd2bffaca9d15d80d4d110ff47_c_oscura.png";
+const C_CLARA =
+  "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/f045aa0b8f7261ce6f995cd3feacf6e3_c_clara.png";
+
 export default function Wordmark() {
   const [abierto, setAbierto] = useState(false);
   const [golpe, setGolpe] = useState(0);
@@ -53,29 +59,35 @@ export default function Wordmark() {
     GESTO + (abierto ? LETRAS.length - 1 - indice : indice) * PASO;
 
   return (
-    // Una sola familia y un solo peso para la C y para la palabra, apoyadas en la misma línea.
+    // La C y la palabra se apoyan en la misma línea: la base de la imagen y la de las letras.
     <span className="inline-flex items-baseline overflow-visible font-display text-[38px] font-normal leading-none text-ink sm:text-[66px]">
       <button
         type="button"
         onClick={alternar}
         aria-label="Cutly"
-        className="relative shrink-0 overflow-visible font-display font-normal leading-none text-ink"
+        className="relative shrink-0 overflow-visible leading-none"
       >
         <span
           key={`c-${golpe}`}
-          className={`relative inline-block ${golpe > 0 && !reducido ? "animate-c-press" : ""}`}
+          className={`relative inline-block overflow-visible ${golpe > 0 && !reducido ? "animate-c-press" : ""}`}
         >
-          C
-          {/* La cuña: el único naranja, dentro del hueco de la C y sin tocar el trazo. */}
-          <span
+          {/* La oscura en tema claro y la clara en tema oscuro: lo decide el CSS. */}
+          <img
+            src={C_OSCURA}
+            alt=""
             aria-hidden="true"
-            className="absolute left-[50%] top-1/2 h-0 w-0 -translate-y-1/2 border-y-[0.18em] border-y-transparent border-l-[0.2em] border-l-[#FF6B3D]"
+            className="logo-c-claro h-[38px] w-auto sm:h-[66px]"
+          />
+          <img
+            src={C_CLARA}
+            alt=""
+            aria-hidden="true"
+            className="logo-c-oscuro h-[38px] w-auto sm:h-[66px]"
           />
         </span>
       </button>
 
-      {/* La C redonda baja un pelo por debajo de la línea: las letras la siguen para quedar a ras. */}
-      <span className="ml-[3px] inline-flex shrink-0 translate-y-0 items-baseline gap-[0.02em] overflow-visible whitespace-nowrap text-[0.5em] leading-none tracking-[-0.02em] sm:translate-y-[1.5px]">
+      <span className="ml-[3px] inline-flex shrink-0 items-baseline gap-[0.02em] overflow-visible whitespace-nowrap text-[0.5em] leading-none tracking-[-0.02em]">
         {LETRAS.map((letra, indice) => (
           <span
             key={`${letra}-${indice}`}

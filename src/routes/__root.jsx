@@ -21,8 +21,15 @@ export const Route = createRootRoute({
     ],
     // No icon link: the platform adds the app's logo when serving.
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/cutly-c.svg" },
-      { rel: "apple-touch-icon", href: "/cutly-c.svg" },
+      {
+        rel: "icon",
+        type: "image/png",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/a871e7dd2bffaca9d15d80d4d110ff47_c_oscura.png",
+      },
+      {
+        rel: "apple-touch-icon",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/a871e7dd2bffaca9d15d80d4d110ff47_c_oscura.png",
+      },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

@@ -4,20 +4,20 @@ import { useEffect, useRef, useState } from "react";
 const VIDEOS = {
   vertical: {
     claro:
-      "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/111368ad4d19246a7667fbff43fabe00_intro-vertical-claro.mp4",
+      "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/b1c80f79ec44f40ff72aa7e6bfe0618c_intro-vertical-claro.mp4",
     oscuro:
-      "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/74e7180d562a9df683dd892ab2d8fe2c_intro-vertical-oscuro.mp4",
+      "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/4a548e4f0b257756352b06a5a49af8f1_intro-vertical-oscuro.mp4",
   },
   horizontal: {
     claro:
-      "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/20bf8c0f0a8039ad218d45edfa33bcbd_intro-horizontal-claro.mp4",
+      "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/8bf16545bd76b5c9b434af17b1d1eb22_intro-horizontal-claro.mp4",
     oscuro:
-      "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/3e3244dd62e077286646b808b7829f71_intro-horizontal-oscuro.mp4",
+      "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/a75a1f75d2e37719ee894142f9b99479_intro-horizontal-oscuro.mp4",
   },
 };
 
 // El mismo color que el fondo de cada vídeo: al entrar no se ve ninguna junta.
-const FONDOS = { claro: "#F3EDE3", oscuro: "#000000" };
+const FONDOS = { claro: "#F6F0E9", oscuro: "#13110D" };
 
 // Gestos que cuentan como toque real: con ellos el navegador ya deja sonar.
 const GESTOS = ["pointerdown", "touchstart", "click", "keydown", "wheel", "scroll"];

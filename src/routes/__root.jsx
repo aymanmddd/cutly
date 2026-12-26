@@ -24,11 +24,11 @@ export const Route = createRootRoute({
       {
         rel: "icon",
         type: "image/png",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/fec73be690fb832d7894ddbff8630ca6_c_oscura.png",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/10115af1560a240c1512a6bd2efbec32_logo_oscuro.png",
       },
       {
         rel: "apple-touch-icon",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/fec73be690fb832d7894ddbff8630ca6_c_oscura.png",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/10115af1560a240c1512a6bd2efbec32_logo_oscuro.png",
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

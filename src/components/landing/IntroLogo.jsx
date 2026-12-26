@@ -19,10 +19,10 @@ const VIDEOS = {
 // El mismo color que el fondo de cada vídeo: al entrar no se ve ninguna junta.
 const FONDOS = { claro: "#F3EDE3", oscuro: "#000000" };
 
-// Gestos que cuentan como toque real: con ellos el navegador ya deja sonar.
-const GESTOS = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+// Toques de verdad: en iOS y Android el audio solo arranca dentro de uno de ellos.
+const GESTOS = ["pointerdown", "touchstart", "touchend", "click", "keydown"];
 
-// Marca de que este navegador ya dejó sonar la intro: en cada refresco se vuelve a intentar.
+// Marca de que este navegador ya dejó sonar la intro: en las cargas siguientes se insiste.
 const MARCA_SONIDO = "cutly_sonido_ok";
 const REINTENTOS = [0, 150, 600];
 
@@ -58,7 +58,6 @@ export default function IntroLogo() {
     setVisible(true);
   }, []);
 
-  // Sale sola, a velocidad original y con sonido desde el primer fotograma.
   useEffect(() => {
     const elemento = video.current;
     if (!elemento) return;
@@ -67,7 +66,8 @@ export default function IntroLogo() {
     let suena = false;
     const temporizadores = [];
 
-    // Un intento con sonido: si el navegador lo permite, la marca queda guardada.
+    // El vídeo arranca con sonido. Nunca se reproduce en silencio: si el navegador
+    // lo rechaza, se queda parado en su primer fotograma esperando el toque.
     const conSonido = () => {
       elemento.muted = false;
       elemento.volume = 1;
@@ -84,15 +84,17 @@ export default function IntroLogo() {
       );
     };
 
-    const arrancar = async () => {
-      elemento.playbackRate = 1;
-      if (await conSonido()) return;
-      if (!vivo) return;
-      // El navegador no deja sonar todavía: la animación sigue, en silencio.
-      elemento.muted = true;
-      elemento.play().catch(() => {});
-      // Si ya tocó la web antes, puede permitirlo un instante después de cargar.
-      if (!sonidoRecordado()) return;
+    elemento.playbackRate = 1;
+    try {
+      elemento.currentTime = 0;
+    } catch {
+      /* si aún no se puede colocar, se queda en el primer fotograma */
+    }
+
+    // Primer intento directo, sin ningún setTimeout por delante.
+    conSonido().then((ok) => {
+      if (ok || !vivo || !sonidoRecordado()) return;
+      // Visitante que ya tocó la web: el navegador a veces lo permite un instante después.
       REINTENTOS.forEach((ms) => {
         temporizadores.push(
           window.setTimeout(() => {
@@ -100,9 +102,8 @@ export default function IntroLogo() {
           }, ms),
         );
       });
-    };
+    });
 
-    arrancar();
     const tope = window.setTimeout(() => setVisible(false), 12000);
     return () => {
       vivo = false;
@@ -111,13 +112,14 @@ export default function IntroLogo() {
     };
   }, [fuente]);
 
-  // Un gesto de verdad: si estaba en silencio, vuelve a empezar con sonido.
+  // El primer toque en cualquier parte arranca la animación desde el principio, con sonido.
   useEffect(() => {
     if (!fuente) return;
 
     const conGesto = () => {
       const elemento = video.current;
-      if (!elemento || terminada.current || !elemento.muted) return;
+      if (!elemento || terminada.current) return;
+      if (!elemento.paused && !elemento.muted) return;
       elemento.muted = false;
       elemento.volume = 1;
       try {
@@ -131,11 +133,7 @@ export default function IntroLogo() {
           () => {
             if (!elemento.muted) recordarSonido();
           },
-          () => {
-            // El navegador sigue sin dejar sonar: la animación continúa, en silencio.
-            elemento.muted = true;
-            elemento.play().catch(() => {});
-          },
+          () => {},
         );
       }
     };
@@ -152,6 +150,7 @@ export default function IntroLogo() {
 
   if (!visible || !fuente) return null;
 
+  // Mientras espera el toque solo se ve el primer fotograma sobre el fondo del vídeo.
   return (
     <div
       style={{ backgroundColor: fondo }}

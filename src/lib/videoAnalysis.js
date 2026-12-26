@@ -1,3 +1,11 @@
+import {
+  audioCompleto,
+  audioPorFfmpeg,
+  audioPorReproduccion,
+  decodificarBlob,
+  tieneSonido,
+} from "@/lib/audioFallback";
+
 // Se detectan desde 0,2 s para que el prompt pueda pedir cortes más agresivos.
 const MIN_SILENCE_SECONDS = 0.2;
 export const MIN_POR_DEFECTO = 0.45;
@@ -122,19 +130,23 @@ export function leerMetadatos(file) {
   });
 }
 
-// Devuelve null cuando el navegador no sabe decodificar el audio del archivo.
-async function readAudio(file) {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return null;
-  const context = new AudioContextClass();
-  try {
-    const buffer = await file.arrayBuffer();
-    return await context.decodeAudioData(buffer);
-  } catch {
-    return null;
-  } finally {
-    context.close().catch(() => {});
+// Tres intentos, en este orden: el archivo, su reproducción y ffmpeg. Solo si los tres
+// fallan se avisa. Devuelve { buffer } o { motivo: "formato" | "sin-sonido" }.
+async function readAudio(file, duracion, onStep) {
+  const directo = await decodificarBlob(await file.arrayBuffer());
+  if (directo) return tieneSonido(directo) ? { buffer: directo } : { motivo: "sin-sonido" };
+
+  const capturado = await audioPorReproduccion(file, duracion, onStep).catch(() => null);
+  if (capturado && tieneSonido(capturado) && audioCompleto(capturado, duracion)) {
+    return { buffer: capturado };
   }
+
+  const extraido = await audioPorFfmpeg(file, onStep).catch(() => null);
+  if (extraido && tieneSonido(extraido) && audioCompleto(extraido, duracion)) {
+    return { buffer: extraido };
+  }
+
+  return { motivo: "formato" };
 }
 
 export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
@@ -142,15 +154,15 @@ export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
   const meta = metaPrevia || (await leerMetadatos(file));
   const total = meta.duration;
 
-  onStep("Buscando los silencios");
-  const audio = await readAudio(file);
+  const leido = await readAudio(file, total, onStep);
 
-  if (!audio) {
+  if (!leido.buffer) {
     return {
       duration: total,
       width: meta.width,
       height: meta.height,
       audio: false,
+      motivo: leido.motivo,
       buffer: null,
       silences: [],
       silencesAll: [],
@@ -159,6 +171,8 @@ export async function analyzeVideo(file, onStep = () => {}, metaPrevia = null) {
     };
   }
 
+  onStep("Buscando los silencios");
+  const audio = leido.buffer;
   const channel = audio.getChannelData(0);
   const rate = audio.sampleRate;
   const audioDuration = Math.min(audio.duration, total);

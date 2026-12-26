@@ -211,7 +211,7 @@ export function interpretarPrompt(estilo = {}) {
   if (formatoFinal === "horizontal") aplicado.push("encuadre horizontal 16:9");
 
   // Qué hacer cuando el navegador no puede leer el audio del archivo.
-  const audioIlegibleFinal = audioIlegible === "decide" ? "silencio" : audioIlegible;
+  const audioIlegibleFinal = audioIlegible === "decide" ? "igual" : audioIlegible;
 
   // ---- Estilo visual y extras ----
   let tonoFinal = tono;

@@ -20,6 +20,7 @@ import {
   LIMITE_SEGUNDOS,
 } from "@/lib/videoAnalysis";
 import { interpretarPrompt } from "@/lib/prompt";
+import { prepararAudio } from "@/lib/audioFallback";
 import { montarVideo } from "@/lib/trimVideo";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
 import { deviceHash } from "@/lib/deviceFingerprint";
@@ -240,6 +241,8 @@ function Bienvenida() {
   };
 
   const handleFile = async (file) => {
+    // Dentro del toque: en iOS el audio solo arranca si el contexto nace aquí.
+    prepararAudio();
     setErrorArchivo(null);
     setAvisoDuracion("");
     setAnalizando(true);
@@ -311,6 +314,13 @@ function Bienvenida() {
     setPaso(3);
   };
 
+  // Qué hacer cuando el navegador no puede leer el audio: se elige en el paso 2.
+  const elegirAudioIlegible = (id) => {
+    const nuevo = { ...estilo, audioIlegible: id };
+    setEstilo(nuevo);
+    guardarEstilo(nuevo).catch(() => {});
+  };
+
   // Sin ningún await antes de montarVideo: el navegador exige el toque del usuario
   // para arrancar la reproducción y cualquier espera lo pierde.
   const montar = (nuevoEstilo) => {
@@ -324,6 +334,36 @@ function Bienvenida() {
     const doblajeListo = doblaje.estado === "listo" && doblaje.idioma === plan.doblaje.idioma;
     if (quiereDoblaje && !doblajeListo) return;
     const conDoblaje = quiereDoblaje && doblajeListo;
+
+    // Sin audio legible no hay cortes ni subtítulos: «dejarlo igual» es el archivo original,
+    // sin recomprimir nada.
+    if (!result.audio && !conDoblaje && plan.audioIlegible === "igual") {
+      const original = {
+        url: URL.createObjectURL(archivo),
+        estilo: nuevoEstilo,
+        doblaje: null,
+        subtitulos: 0,
+        tipo: archivo.type || "video/mp4",
+        extension: (archivo.name.split(".").pop() || "mp4").toLowerCase(),
+        duracion: result.duration,
+        musica: null,
+        cortes: 0,
+        resumen: [
+          "Tu vídeo tal cual lo subiste, con su audio original",
+          "Sin cortes ni subtítulos: no hemos podido leer su audio",
+        ],
+        aplicado: [],
+        avisos: ["Este archivo no se deja procesar aquí: te lo damos sin tocar."],
+      };
+      setPaso(4);
+      setMontando(false);
+      setErrorMontaje("");
+      setVersiones([...versiones, original]);
+      setActiva(versiones.length);
+      setComparando(false);
+      resolver("estilo").catch(() => {});
+      return;
+    }
 
     const todos = result.silencesAll || result.silences || [];
     const corte = plan.sinCortes
@@ -355,7 +395,7 @@ function Bienvenida() {
       subtitulosPrep.idioma === plan.subtitulos.idioma
         ? subtitulosPrep.cues
         : [];
-    if (plan.subtitulos.activo && !cuesSub.length) {
+    if (result.audio && plan.subtitulos.activo && !cuesSub.length) {
       avisos.push(
         subtitulosPrep.mensaje || "No hemos podido preparar los subtítulos: esta versión sale sin ellos.",
       );
@@ -555,7 +595,13 @@ function Bienvenida() {
 
           {!hecho && !bloqueo && paso === 2 &&
             (result ? (
-              <StepCut result={result} onContinuar={continuar} onSkip={() => saltar("corte")} />
+              <StepCut
+                result={result}
+                audioIlegible={estilo.audioIlegible}
+                onElegirAudio={elegirAudioIlegible}
+                onContinuar={continuar}
+                onSkip={() => saltar("corte")}
+              />
             ) : (
               <div>
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">

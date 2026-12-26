@@ -1,10 +1,21 @@
 import SilenceTimeline from "@/components/taste/SilenceTimeline";
+import PreguntaGrupo from "@/components/welcome/PreguntaGrupo";
+import { ILEGIBLE } from "@/components/welcome/opcionesEstilo";
 import { cutList, formatClock, formatSpan } from "@/lib/videoAnalysis";
 
-export default function StepCut({ result, onContinuar, onSkip }) {
+const SALIDAS = ILEGIBLE.filter((opcion) => opcion.id !== "decide");
+
+export default function StepCut({
+  result,
+  audioIlegible,
+  onElegirAudio,
+  onContinuar,
+  onSkip,
+}) {
   const segundos = Math.round(result.silenceTotal);
   const hayCortes = result.silences.length > 0;
   const finalClock = formatClock(result.duration - segundos);
+  const sinSonido = result.motivo === "sin-sonido";
 
   return (
     <div>
@@ -13,6 +24,10 @@ export default function StepCut({ result, onContinuar, onSkip }) {
         {result.audio ? (
           <>
             Esto es lo que <span className="italic text-flame">sobra</span>.
+          </>
+        ) : sinSonido ? (
+          <>
+            Este vídeo no trae <span className="italic text-flame">sonido</span>.
           </>
         ) : (
           <>
@@ -26,9 +41,9 @@ export default function StepCut({ result, onContinuar, onSkip }) {
           <>
             <p className="font-display text-[2rem] leading-none">Sin detectar silencios</p>
             <p className="mt-2 text-[13.5px] leading-snug text-ink-soft">
-              Tu navegador no puede leer el audio de este archivo, así que no cortamos por
-              silencios. El vídeo se monta tal cual, con sus {formatClock(result.duration)} y el
-              audio que ya trae.
+              {sinSonido
+                ? "Lo hemos escuchado y no hay voz que cortar: el vídeo va sin cortes por silencio."
+                : "El audio va en un formato que este navegador no lee, así que esta vez no hay cortes, ni subtítulos, ni doblaje."}
             </p>
           </>
         ) : hayCortes ? (
@@ -60,6 +75,18 @@ export default function StepCut({ result, onContinuar, onSkip }) {
           </>
         )}
       </div>
+
+      {!result.audio && (
+        <div className="mt-3 rounded-3xl border border-ink/12 bg-white/60 p-5">
+          <PreguntaGrupo
+            titulo="Qué hacemos con el vídeo"
+            ayuda="Elige una: es lo único que podemos tocar sin leer el audio."
+            opciones={SALIDAS}
+            valor={audioIlegible}
+            onElegir={onElegirAudio}
+          />
+        </div>
+      )}
 
       <button
         type="button"

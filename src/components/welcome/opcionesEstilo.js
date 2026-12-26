@@ -21,7 +21,8 @@ export const RUIDO = [
 ];
 
 export const ILEGIBLE = [
-  { id: "silencio", label: "Montarlo en silencio" },
+  { id: "igual", label: "Dejarlo igual" },
+  { id: "silencio", label: "Quitar el audio" },
   { id: "musica", label: "Poner música" },
   DECIDE,
 ];

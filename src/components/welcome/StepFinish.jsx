@@ -169,7 +169,7 @@ export default function StepFinish({
       <div className="mt-4 flex gap-2.5">
         <a
           href={montaje.url}
-          download={`cutly-video.${extension(montaje.tipo)}`}
+          download={`cutly-video.${montaje.extension || extension(montaje.tipo)}`}
           className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99]"
         >
           <Download className="h-4 w-4" strokeWidth={2.6} />

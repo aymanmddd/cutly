@@ -13,11 +13,10 @@ export const QUESTIONS = [
       { value: "10+", label: "Más de 10", perWeek: 10, basis: "el mínimo de más de 10" },
       {
         value: "0",
-        label: "Casi ninguno, pero quiero empezar",
+        label: "Todavía no grabo, pero quiero empezar",
         perWeek: 1,
-        basis: "1 a la semana, para que el cálculo no salga a cero",
+        basis: "todavía no grabas, así que cuento un vídeo para que el cálculo no salga a cero",
       },
-      { value: "none", label: "No grabo vídeos", perWeek: 0, basis: "no grabas todavía" },
     ],
   },
   {
@@ -79,7 +78,7 @@ export function computeRecap(answers) {
   const minutes = findOption(1, answers.minutes);
   const spend = findOption(2, answers.spend);
 
-  const noVideos = answers.volume === "none";
+  const noVideos = answers.volume === "0";
   const videosMonth = noVideos ? 1 : volume.perWeek * WEEKS_PER_MONTH;
   const hoursToday = (videosMonth * minutes.minutes) / 60;
   const reviewHours = (videosMonth * REVIEW_MINUTES) / 60;
@@ -98,7 +97,7 @@ export function computeRecap(answers) {
     neverEdited: minutes.estimate === true,
     calcToday: `${count} × ${formatMinutes(minutes.minutes)} = ${formatHours(hoursToday)}${suffix}`,
     sourceToday: noVideos
-      ? `Tus respuestas: no grabas todavía, así que cuento un vídeo y ${formatMinutes(minutes.minutes)} de montaje (${minutes.basis}).`
+      ? `Tus respuestas: todavía no grabas, así que cuento un vídeo y ${formatMinutes(minutes.minutes)} de montaje (${minutes.basis}).`
       : `Tus respuestas: ${number(volume.perWeek)} ${
           volume.perWeek === 1 ? "vídeo" : "vídeos"
         } a la semana (${volume.basis}) y ${formatMinutes(minutes.minutes)} por vídeo (${minutes.basis}).`,
@@ -109,7 +108,7 @@ export function computeRecap(answers) {
         : "Es la única cifra que pongo yo, no una media de mercado."
     }`,
     eurosLine: noVideos
-      ? "Aún no hay nada que montar: hoy no pagas nada."
+      ? "Todavía no pagas a nadie: el coste es tu tiempo."
       : spend.euros > 0
         ? `${spend.euros} € al mes en montaje (${spend.basis}).`
         : "Hoy no pagas a nadie: el coste es tu tiempo.",

@@ -29,7 +29,7 @@ async function post(path, body) {
     body: JSON.stringify(body),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new MfaError(result.error?.message || result.detail || "Something went wrong. Try again.", response.status);
+  if (!response.ok) throw new MfaError(result.error?.message || result.detail || "Algo ha ido mal. Vuelve a intentarlo.", response.status);
   return result;
 }
 const emailCode = (step, body) => post(step === "verify" ? "auth/email-codes/verifications" : "auth/email-codes", body);
@@ -85,7 +85,7 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
   const withCode = options?.enable_email_code_login;
 
   const sendCode = async () => {
-    if (!email) return setError(new Error("Enter your email to get a sign-in code"));
+    if (!email) return setError(new Error("Escribe tu correo para recibir un código"));
     setError(null);
     setBusy(true);
     try {
@@ -107,7 +107,7 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
       const result = await (codeSent ? emailCode("verify", { email, code }) : signInToManageMfa(email, password));
       if (result.mfa_required) return onChallenge(result);
       // An address with no approved account gets a private app's access request, not a challenge.
-      if (!result.pending_approval) throw new Error("Something went wrong. Try again.");
+      if (!result.pending_approval) throw new Error("Algo ha ido mal. Vuelve a intentarlo.");
       await post("access-requests", { confirmation_token: result.confirmation_token });
       setRequested(true);
       setBusy(false);
@@ -122,42 +122,42 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
 
   return (
     <>
-      <MfaHeader title={info && `Welcome to ${info.name || "the app"}`} description="Sign in to continue" />
+      <MfaHeader title={info && `Bienvenido a ${info.name || "la app"}`} description="Entra para continuar" />
       <MfaNotice error={error} />
-      {requested && <p role="status" className="mb-4 text-sm text-center text-muted-foreground">Your access request was sent. Once it's approved, sign in here to set up two-step verification.</p>}
+      {requested && <p role="status" className="mb-4 text-sm text-center text-muted-foreground">Tu solicitud se ha enviado. Cuando la aprueben, entra aquí para activar la verificación en dos pasos.</p>}
       {!options && !error && <Loader2 className="mx-auto w-6 h-6 animate-spin text-muted-foreground" />}
       {options && (
         <div className="space-y-4">
           {providers.map((provider) => (
             <Button key={provider.id} variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => withProvider(provider.id)}>
               {provider.id === "google" && <GoogleIcon className="w-5 h-5 mr-2" />}
-              Continue with {provider.name}
+              Continuar con {provider.name}
             </Button>
           ))}
           {(options.enable_sso_login || options.use_workspace_sso) && (
             <Button variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => withProvider("sso")}>
-              Continue with SSO
+              Continuar con SSO
             </Button>
           )}
           {(withPassword || withCode) && (
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="mfa-email">Email</Label>
+                <Label htmlFor="mfa-email">Tu correo</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-                  <Input id="mfa-email" type="email" autoComplete="email" placeholder="you@example.com" value={email}
+                  <Input id="mfa-email" type="email" autoComplete="email" placeholder="tu@ejemplo.com" value={email}
                     onChange={(e) => setEmail(e.target.value)} className="pl-10 h-12" required />
                 </div>
               </div>
               {codeSent ? (
                 <div className="space-y-2 session-record-block">
-                  <Label htmlFor="mfa-email-code">Code from your email</Label>
+                  <Label htmlFor="mfa-email-code">Código de tu correo</Label>
                   <Input id="mfa-email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="h-12" required />
                 </div>
               ) : withPassword && (
                 <div className="space-y-2">
-                  <Label htmlFor="mfa-password">Password</Label>
+                  <Label htmlFor="mfa-password">Contraseña</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     <Input id="mfa-password" type="password" autoComplete="current-password" placeholder="••••••••" value={password}
@@ -167,11 +167,11 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
               )}
               <Button type="submit" className="w-full h-12 font-medium" disabled={busy}>
                 {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                {codeSent || withPassword ? "Continue" : "Email me a sign-in code"}
+                {codeSent || withPassword ? "Continuar" : "Enviarme un código"}
               </Button>
               {withCode && (codeSent || withPassword) && (
                 <Button type="button" variant="outline" className="w-full h-12 font-medium" disabled={busy} onClick={sendCode}>
-                  {codeSent ? "Send a new code" : "Email me a sign-in code"}
+                  {codeSent ? "Pedir otro código" : "Enviarme un código"}
                 </Button>
               )}
             </form>

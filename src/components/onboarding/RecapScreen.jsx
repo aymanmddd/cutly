@@ -86,7 +86,7 @@ export default function RecapScreen({ answers, onRestart }) {
           <>
             Un vídeo. {formatHours(recap.hoursToday)} de montaje.{" "}
             <span className="italic text-flame">
-              El freno para empezar no es la cámara, es lo que viene después.
+              Todavía no grabas: prueba con uno corto y verás lo que ahorra.
             </span>
           </>
         ) : (

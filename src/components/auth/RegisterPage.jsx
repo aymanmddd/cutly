@@ -27,7 +27,7 @@ async function submitAccessRequest(confirmationToken) {
   });
   if (!response.ok) {
     const { detail } = await response.json().catch(() => ({}));
-    throw new Error(detail || "Could not send your access request. Please try again.");
+    throw new Error(detail || "No hemos podido enviar tu solicitud. Vuelve a intentarlo.");
   }
 }
 
@@ -63,7 +63,7 @@ export function RegisterPage() {
       return;
     }
     if (password !== confirm) {
-      setError("Passwords do not match");
+      setError("Las contraseñas no coinciden");
       return;
     }
     setBusy(true);
@@ -72,7 +72,7 @@ export function RegisterPage() {
       setBreached(Boolean(result?.password_breached));
       setStep("otp");
     } catch (err) {
-      setError(passwordErrorMessage(err, rules, "Registration failed"));
+      setError(passwordErrorMessage(err, rules, "No hemos podido crear la cuenta"));
     } finally {
       setBusy(false);
     }
@@ -113,7 +113,7 @@ export function RegisterPage() {
       // Verified server-side but the answer never arrived: the code is spent and
       // there is no token, so the only way forward is a normal sign-in.
       if (isAlreadyVerified(err)) setStep("already_verified");
-      else setError(err.message || "Invalid verification code");
+      else setError(err.message || "Código incorrecto");
       setBusy(false);
     }
   }
@@ -123,10 +123,10 @@ export function RegisterPage() {
     setConfirmationToken(null);
     try {
       await base44.auth.resendOtp(email);
-      toast("Code sent", { description: "Check your email for the new code." });
+      toast("Código enviado", { description: "Mira tu correo para ver el código nuevo." });
     } catch (err) {
       if (isAlreadyVerified(err)) setStep("already_verified");
-      else setError(err.message || "Failed to resend code");
+      else setError(err.message || "No hemos podido reenviar el código");
     }
   }
 
@@ -135,9 +135,9 @@ export function RegisterPage() {
 
   if (step === "access_requested") {
     return (
-      <AuthLayout icon={UserPlus} title="Access requested" subtitle={`We'll email ${email} when the app owner approves it.`}>
+      <AuthLayout icon={UserPlus} title="Acceso solicitado" subtitle={`Te avisaremos por correo a ${email} cuando quien gestiona la app lo apruebe.`}>
         <AuthLink to="/login" returnTo={returnTo} className="block text-center text-sm font-medium text-primary hover:underline">
-          Back to sign in
+          Volver a entrar
         </AuthLink>
       </AuthLayout>
     );
@@ -145,12 +145,12 @@ export function RegisterPage() {
 
   if (step === "already_verified") {
     return (
-      <AuthLayout icon={UserPlus} title="Create your account" subtitle="Sign up to get started">
+      <AuthLayout icon={UserPlus} title="Crea tu cuenta" subtitle="Regístrate para empezar">
         <p className="mb-4 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{email}</span> is already verified. Sign in to continue.
+          <span className="font-medium text-foreground">{email}</span> ya está verificada. Entra para continuar.
         </p>
         <AuthLink to="/login" returnTo={returnTo} className="inline-flex h-12 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">
-          Sign in
+          Entrar
         </AuthLink>
       </AuthLayout>
     );
@@ -158,10 +158,10 @@ export function RegisterPage() {
 
   if (step === "verified_with_note") {
     return (
-      <AuthLayout icon={UserPlus} title="Email verified" subtitle="Your account is ready">
+      <AuthLayout icon={UserPlus} title="Correo verificado" subtitle="Tu cuenta está lista">
         <BreachedPasswordNote />
         <Button className="h-12 w-full font-medium" onClick={() => { window.location.href = destino; }}>
-          Continue
+          Continuar
         </Button>
       </AuthLayout>
     );
@@ -169,10 +169,10 @@ export function RegisterPage() {
 
   if (step === "otp") {
     return (
-      <AuthLayout icon={UserPlus} title="Create your account" subtitle="Sign up to get started">
+      <AuthLayout icon={UserPlus} title="Crea tu cuenta" subtitle="Regístrate para empezar">
         <form onSubmit={verify}>
           <p className="mb-4 text-sm text-muted-foreground">
-            We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>.
+            Te hemos enviado un código de 6 dígitos a <span className="font-medium text-foreground">{email}</span>.
           </p>
           <AuthError>{error}</AuthError>
           {breached && <BreachedPasswordNote />}
@@ -186,13 +186,13 @@ export function RegisterPage() {
               </InputOTPGroup>
             </InputOTP>
           </div>
-          <SubmitButton busy={busy} busyLabel="Verifying..." disabled={busy || otpCode.length < 6}>
-            Verify
+          <SubmitButton busy={busy} busyLabel="Verificando..." disabled={busy || otpCode.length < 6}>
+            Verificar
           </SubmitButton>
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            Didn't receive the code?{" "}
+            ¿No te llega el código?{" "}
             <button type="button" onClick={resend} className="font-medium text-primary hover:underline">
-              Resend
+              Reenviar
             </button>
           </p>
         </form>
@@ -201,20 +201,20 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout icon={UserPlus} title="Create your account" subtitle="Sign up to get started">
+    <AuthLayout icon={UserPlus} title="Crea tu cuenta" subtitle="Regístrate para empezar">
       <GoogleButton returnTo={destino} onError={setError} />
       <OrDivider />
       <AuthError>{error}</AuthError>
       <form onSubmit={register} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="register-email">Email</Label>
+          <Label htmlFor="register-email">Tu correo</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="register-email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" disabled={busy} required />
+            <Input id="register-email" type="email" autoComplete="email" autoFocus placeholder="tu@ejemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" disabled={busy} required />
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="register-password">Password</Label>
+          <Label htmlFor="register-password">Tu contraseña</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input id="register-password" type="password" autoComplete="new-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" disabled={busy} aria-describedby={rules.length ? "register-password-requirements" : undefined} required />
@@ -222,20 +222,20 @@ export function RegisterPage() {
           <PasswordRequirements id="register-password-requirements" rules={rules} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="register-confirm">Confirm password</Label>
+          <Label htmlFor="register-confirm">Repite la contraseña</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input id="register-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" disabled={busy} required />
           </div>
         </div>
-        <SubmitButton busy={busy} busyLabel="Creating account...">
-          Create account
+        <SubmitButton busy={busy} busyLabel="Creando cuenta...">
+          Crear cuenta
         </SubmitButton>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
+        ¿Ya tienes cuenta?{" "}
         <AuthLink to="/login" returnTo={returnTo}>
-          Log in
+          Entrar
         </AuthLink>
       </p>
     </AuthLayout>

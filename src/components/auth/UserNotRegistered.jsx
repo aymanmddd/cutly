@@ -7,10 +7,10 @@ import { AuthLayout } from "./AuthLayout";
 export function UserNotRegistered() {
   const { logout } = useAuth();
   return (
-    <AuthLayout icon={UserX} title="Access not granted" subtitle="Your account is not registered for this app.">
-      <p className="mb-6 text-center text-sm text-foreground">Ask the app owner for an invitation, or sign in with a different account.</p>
+    <AuthLayout icon={UserX} title="No tienes acceso" subtitle="Tu cuenta no está registrada en esta app.">
+      <p className="mb-6 text-center text-sm text-foreground">Pide una invitación a quien gestiona la app, o entra con otra cuenta.</p>
       <Button variant="outline" className="h-12 w-full font-medium" onClick={logout}>
-        Sign out
+        Salir
       </Button>
     </AuthLayout>
   );

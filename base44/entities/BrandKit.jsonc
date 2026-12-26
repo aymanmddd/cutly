@@ -1,0 +1,91 @@
+{
+  "name": "BrandKit",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "logo_file_uri": {
+      "type": "string"
+    },
+    "logo_posicion": {
+      "type": "string",
+      "enum": [
+        "arriba-izquierda",
+        "arriba-derecha",
+        "abajo-izquierda",
+        "abajo-derecha"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "pink",
+        "green"
+      ],
+      "default": "arriba-derecha"
+    },
+    "color": {
+      "type": "string"
+    },
+    "fuente": {
+      "type": "string",
+      "enum": [
+        "manrope",
+        "impacto",
+        "clasica",
+        "tecnica"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "yellow",
+        "gray"
+      ],
+      "default": "manrope"
+    }
+  },
+  "required": [
+    "user_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

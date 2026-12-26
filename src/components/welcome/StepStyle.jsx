@@ -4,6 +4,7 @@ import { IDIOMAS, IDIOMA_POR_ID } from "@/lib/languages";
 import PreguntaGrupo from "@/components/welcome/PreguntaGrupo";
 import AclaracionPrompt from "@/components/welcome/AclaracionPrompt";
 import ResumenMontaje from "@/components/welcome/ResumenMontaje";
+import MarcaEditor from "@/components/marca/MarcaEditor";
 import {
   ARREGLOS,
   ARREGLOS_EXCLUSIVOS,
@@ -20,6 +21,7 @@ import {
   EXTRAS_EXCLUSIVOS,
   FONDO_SUB,
   FORMATO,
+  PLANTILLA_SUB,
   POSICION_SUB,
   RITMO,
   RUIDO,
@@ -39,13 +41,18 @@ export default function StepStyle({
   onSubtitulos,
   onReintentar,
   reintentando,
+  marca,
+  userId,
+  onGuardarMarca,
 }) {
   const [estilo, setEstilo] = useState(inicial);
   const [revisando, setRevisando] = useState(false);
+  const [marcaAbierta, setMarcaAbierta] = useState(false);
   // El plan enseña lo mismo que se va a montar, se lea o no se lea el audio.
-  const plan = useMemo(() => interpretarPrompt(estilo, { audioLegible: puedeDoblar }), [
+  const plan = useMemo(() => interpretarPrompt(estilo, { audioLegible: puedeDoblar, marca }), [
     estilo,
     puedeDoblar,
+    marca,
   ]);
 
   const cambiar = (campo) => (valor) =>
@@ -322,10 +329,11 @@ export default function StepStyle({
             </div>
 
             <PreguntaGrupo
-              titulo="Estilo de subtítulos"
-              opciones={ESTILO_SUB}
-              valor={estilo.estiloSub}
-              onElegir={cambiar("estiloSub")}
+              titulo="Plantilla de subtítulos"
+              ayuda="Estilos listos. El color y la tipografía salen de tu kit de marca."
+              opciones={PLANTILLA_SUB}
+              valor={estilo.plantillaSub}
+              onElegir={cambiar("plantillaSub")}
             />
             <PreguntaGrupo
               titulo="Dónde van"
@@ -333,18 +341,28 @@ export default function StepStyle({
               valor={estilo.posicionSub}
               onElegir={cambiar("posicionSub")}
             />
-            <PreguntaGrupo
-              titulo="Color del texto"
-              opciones={COLOR_SUB}
-              valor={estilo.colorSub}
-              onElegir={cambiar("colorSub")}
-            />
-            <PreguntaGrupo
-              titulo="Fondo del texto"
-              opciones={FONDO_SUB}
-              valor={estilo.fondoSub}
-              onElegir={cambiar("fondoSub")}
-            />
+            {estilo.plantillaSub === "libre" && (
+              <>
+                <PreguntaGrupo
+                  titulo="Estilo de subtítulos"
+                  opciones={ESTILO_SUB}
+                  valor={estilo.estiloSub}
+                  onElegir={cambiar("estiloSub")}
+                />
+                <PreguntaGrupo
+                  titulo="Color del texto"
+                  opciones={COLOR_SUB}
+                  valor={estilo.colorSub}
+                  onElegir={cambiar("colorSub")}
+                />
+                <PreguntaGrupo
+                  titulo="Fondo del texto"
+                  opciones={FONDO_SUB}
+                  valor={estilo.fondoSub}
+                  onElegir={cambiar("fondoSub")}
+                />
+              </>
+            )}
           </>
         )}
 
@@ -411,6 +429,24 @@ export default function StepStyle({
               Música elegida: {plan.musica.estilo} · {plan.musica.bpm} ppm
             </p>
             <p className="mt-1 text-[11.5px] leading-snug text-ink-soft">{plan.musica.nota}.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={() => setMarcaAbierta((abierta) => !abierta)}
+          className="flex w-full items-center justify-between rounded-2xl border border-ink/12 bg-white/60 px-4 py-3 text-left transition hover:border-ink/30"
+        >
+          <span className="text-[12.5px] font-extrabold text-ink">Kit de marca</span>
+          <span className="text-[11.5px] font-bold text-ink-soft">
+            {marcaAbierta ? "Cerrar" : "Logo, colores y fuente"}
+          </span>
+        </button>
+        {marcaAbierta && (
+          <div className="mt-3">
+            <MarcaEditor inicial={marca} userId={userId} onGuardar={onGuardarMarca} />
           </div>
         )}
       </div>

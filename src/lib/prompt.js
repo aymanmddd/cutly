@@ -1,5 +1,6 @@
 import { MIN_POR_DEFECTO } from "@/lib/videoAnalysis";
 import { elegirMusica } from "@/lib/music";
+import { esPlantilla } from "@/lib/subtitles";
 import { IDIOMA_POR_ID, idiomaEnTexto } from "@/lib/languages";
 
 const MINIMOS = { rapido: 0.3, normal: MIN_POR_DEFECTO, tranquilo: 0.8 };
@@ -13,7 +14,18 @@ const VAGO =
 
 const ETIQUETA_SUB = { grandes: "grandes", discretos: "discretos", palabra: "palabra a palabra" };
 const ETIQUETA_POS = { abajo: "abajo", centro: "en el centro", arriba: "arriba" };
-const ETIQUETA_COLOR = { blanco: "en blanco", amarillo: "en amarillo", negro: "en negro" };
+const ETIQUETA_COLOR = {
+  blanco: "en blanco",
+  amarillo: "en amarillo",
+  negro: "en negro",
+  marca: "en el color de tu marca",
+};
+const ETIQUETA_PLANTILLA = {
+  karaoke: "karaoke palabra a palabra",
+  caja: "caja sólida",
+  minimal: "minimalista",
+  viral: "viral con borde",
+};
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const seg = (valor) => `${String(valor).replace(".", ",")} s`;
@@ -24,6 +36,8 @@ const seg = (valor) => `${String(valor).replace(".", ",")} s`;
 export function interpretarPrompt(estilo = {}, opciones = {}) {
   // El audio elegido no depende de la transcripción: solo un audio ilegible cambia el plan.
   const audioLegible = opciones.audioLegible !== false;
+  // El kit de marca (logo, color y fuente) se aplica solo, sin preguntar cada vez.
+  const marca = opciones.marca || null;
   const {
     texto = "",
     audio = "decide",
@@ -33,6 +47,7 @@ export function interpretarPrompt(estilo = {}, opciones = {}) {
     idiomaDoblaje = "decide",
     subtitulos = "decide",
     idioma = "decide",
+    plantillaSub = "libre",
     estiloSub = "decide",
     posicionSub = "decide",
     colorSub = "decide",
@@ -224,7 +239,9 @@ export function interpretarPrompt(estilo = {}, opciones = {}) {
         : "discretos"
       : estiloSub;
   const posicionFinal = posicionSub === "decide" ? (quiereTextoGrande ? "centro" : "abajo") : posicionSub;
-  const colorFinal = colorSub === "decide" ? "blanco" : colorSub;
+  // La plantilla, si hay una, fija tamaño, color y forma: los controles sueltos no se usan.
+  const plantillaFinal = esPlantilla(plantillaSub) ? plantillaSub : null;
+  const colorFinal = colorSub === "decide" ? (marca?.color ? "marca" : "blanco") : colorSub;
   const fondoFinal = fondoSub === "decide" ? "si" : fondoSub;
 
   // ---- Formato ----
@@ -308,9 +325,11 @@ export function interpretarPrompt(estilo = {}, opciones = {}) {
 
   if (subs) {
     resumen.push(
-      `Subtítulos en ${idiomaTexto(idiomaFinal)}: ${ETIQUETA_SUB[estiloSubFinal]}, ${
-        ETIQUETA_POS[posicionFinal]
-      }, ${ETIQUETA_COLOR[colorFinal]}${fondoFinal === "si" ? " con fondo" : " sin fondo"}`,
+      plantillaFinal
+        ? `Subtítulos en ${idiomaTexto(idiomaFinal)}: plantilla ${ETIQUETA_PLANTILLA[plantillaFinal]}, ${ETIQUETA_POS[posicionFinal]}`
+        : `Subtítulos en ${idiomaTexto(idiomaFinal)}: ${ETIQUETA_SUB[estiloSubFinal]}, ${
+            ETIQUETA_POS[posicionFinal]
+          }, ${ETIQUETA_COLOR[colorFinal]}${fondoFinal === "si" ? " con fondo" : " sin fondo"}`,
     );
   } else {
     resumen.push("Sin subtítulos");
@@ -323,6 +342,12 @@ export function interpretarPrompt(estilo = {}, opciones = {}) {
   if (zoom) resumen.push("Zoom suave en los cortes");
   if (transiciones) resumen.push("Transiciones suaves entre cortes");
   if (textoGrande) resumen.push("Texto grande en pantalla");
+
+  // El kit de marca se dice solo cuando de verdad cambia algo de esta versión:
+  // minimalista y viral van en blanco y negro, así que el color no entra.
+  const usaColorMarca = Boolean(marca?.color) && subs && !["minimal", "viral"].includes(plantillaFinal);
+  if (marca?.logo_file_uri) resumen.push("Tu logo en la esquina que elegiste");
+  if (usaColorMarca) resumen.push("Tus colores y tu tipografía de marca");
 
   // ---- ¿Hay que preguntar antes de tocar nada? ----
   let aclaracionPendiente = null;
@@ -361,6 +386,7 @@ export function interpretarPrompt(estilo = {}, opciones = {}) {
     subtitulos: {
       activo: subs,
       idioma: idiomaFinal,
+      plantilla: plantillaFinal,
       estilo: estiloSubFinal,
       posicion: posicionFinal,
       color: colorFinal,

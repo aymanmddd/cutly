@@ -11,6 +11,7 @@ export const ESTILO_POR_DEFECTO = {
   idiomaDoblaje: "decide",
   subtitulos: "decide",
   idioma: "decide",
+  plantillaSub: "libre",
   estiloSub: "decide",
   posicionSub: "decide",
   colorSub: "decide",

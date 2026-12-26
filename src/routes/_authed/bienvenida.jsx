@@ -23,6 +23,7 @@ import { interpretarPrompt } from "@/lib/prompt";
 import { prepararAudio } from "@/lib/audioFallback";
 import { montarVideo } from "@/lib/trimVideo";
 import { guardarEstilo, leerEstilo } from "@/lib/styleStore";
+import { cargarLogo, cargarMarca } from "@/lib/brandKit";
 import { deviceHash } from "@/lib/deviceFingerprint";
 import { decodificar, descargarVoz } from "@/lib/dubAudio";
 import { construirCues, construirTrozos, repartirTraduccion } from "@/lib/subtitles";
@@ -70,6 +71,7 @@ function Bienvenida() {
   const [cobrado, setCobrado] = useState(false);
   const [errorMontaje, setErrorMontaje] = useState("");
   const [cuenta, setCuenta] = useState(null);
+  const [marca, setMarca] = useState(null);
   const [bloqueo, setBloqueo] = useState(null);
   const [reclamando, setReclamando] = useState(false);
   const [doblaje, setDoblaje] = useState({ estado: "idle", idioma: null, voz: null, mensaje: "" });
@@ -80,6 +82,18 @@ function Bienvenida() {
       .then(setCuenta)
       .catch(() => {});
   }, []);
+
+  // El logo del kit de marca se carga aquí: el montaje arranca con el toque del usuario
+  // y no admite esperas por delante, así que la imagen tiene que estar ya en memoria.
+  const logoRef = useRef(null);
+  useEffect(() => {
+    cargarMarca(user.id)
+      .then(async (kit) => {
+        setMarca(kit);
+        logoRef.current = await cargarLogo(kit);
+      })
+      .catch(() => {});
+  }, [user.id]);
 
   // La transcripción se hace una vez por vídeo y sirve para doblar y para subtitular.
   // Va por tramos de voz para que cada línea caiga en su segundo exacto.
@@ -317,6 +331,12 @@ function Bienvenida() {
     guardarEstilo(nuevo).catch(() => {});
   };
 
+  // El kit ya está guardado en la cuenta: aquí solo se refresca el logo que se dibuja.
+  const actualizarMarca = async (kit) => {
+    setMarca(kit);
+    logoRef.current = await cargarLogo(kit);
+  };
+
   // Reintento con el otro método de lectura: un toque de verdad despierta el audio del navegador.
   const reintentarAudio = async () => {
     if (!archivo || !result || reintentando) return;
@@ -346,7 +366,7 @@ function Bienvenida() {
     setEstilo(nuevoEstilo);
     guardarEstilo(nuevoEstilo).catch(() => {});
     // El plan sabe si el audio se puede leer: así el audio elegido nunca se cambia por sorpresa.
-    const plan = interpretarPrompt(nuevoEstilo, { audioLegible: Boolean(result.audio) });
+    const plan = interpretarPrompt(nuevoEstilo, { audioLegible: Boolean(result.audio), marca });
     // Sin voz legible no hay nada que doblar: se cae a las otras opciones de audio.
     const quiereDoblaje = plan.doblaje.activo && Boolean(result.audio);
     const doblajeListo = doblaje.estado === "listo" && doblaje.idioma === plan.doblaje.idioma;
@@ -465,11 +485,17 @@ function Bienvenida() {
         vozDoblada: conDoblaje ? doblaje.voz : null,
         subtitulos: cuesSub,
         estiloSub: {
+          plantilla: plan.subtitulos.plantilla,
           modo: plan.subtitulos.estilo,
           posicion: plan.subtitulos.posicion,
           color: plan.subtitulos.color,
           fondo: plan.subtitulos.fondo,
+          colorMarca: marca?.color || "",
+          fuente: marca?.fuente || "manrope",
         },
+        // El logo del kit de marca ya está cargado: se dibuja en cada fotograma.
+        logo: logoRef.current,
+        logoPosicion: marca?.logo_posicion,
         formato: plan.formato,
         limpiarRuido: plan.limpiarRuido,
         zoom: plan.zoom,
@@ -684,6 +710,9 @@ function Bienvenida() {
               reintentando={reintentando}
               onListo={montar}
               onVolver={() => setPaso(2)}
+              marca={marca}
+              userId={user.id}
+              onGuardarMarca={actualizarMarca}
             />
           )}
 
@@ -697,6 +726,7 @@ function Bienvenida() {
               activa={activa}
               comparando={comparando}
               debug={Boolean(debug)}
+              gratis={cuenta?.plan === "free"}
               onCambiar={setActiva}
               onComparar={() => setComparando((valor) => !valor)}
               onRetocar={() => setPaso(3)}

@@ -7,6 +7,33 @@ const COLORES = {
 };
 const ALTURAS = { abajo: 0.86, centro: 0.5, arriba: 0.15 };
 
+// Tipografías del kit de marca: pilas que ya existen en el sistema, sin descargas.
+export const FUENTES = {
+  manrope: "Manrope, system-ui, sans-serif",
+  impacto: 'Impact, "Arial Black", Haettenschweiler, sans-serif',
+  clasica: 'Georgia, "Times New Roman", serif',
+  tecnica: '"Courier New", Courier, monospace',
+};
+
+// Plantillas listas: fijan tamaño, color y forma. La posición la elige la persona.
+const PLANTILLAS = ["karaoke", "caja", "minimal", "viral"];
+export const esPlantilla = (valor) => PLANTILLAS.includes(valor);
+
+const fuente = (estilo) => FUENTES[estilo.fuente] || FUENTES.manrope;
+
+function luminancia(hex) {
+  const limpio = String(hex || "").replace("#", "");
+  if (limpio.length !== 6) return 0.2;
+  const r = parseInt(limpio.slice(0, 2), 16) / 255;
+  const g = parseInt(limpio.slice(2, 4), 16) / 255;
+  const b = parseInt(limpio.slice(4, 6), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// Texto legible encima de cualquier color de marca.
+const tinta = (hex) => (luminancia(hex) > 0.6 ? "#111111" : "#ffffff");
+const bordeDe = (hex) => (luminancia(hex) > 0.6 ? "rgba(0,0,0,0.9)" : "rgba(255,255,255,0.9)");
+
 // Cada trozo se transcribe por separado, así el texto de cada uno cae en su segundo exacto.
 // El límite va por duración, no por número de tramos: un WAV largo en una sola petición falla.
 const TROZO_OBJETIVO = 18;
@@ -108,11 +135,173 @@ function envolver(pincel, texto, anchoMaximo) {
   return lineas;
 }
 
+// Las mismas palabras, pero agrupadas por índices: el karaoke necesita saber cuál suena.
+function agrupar(pincel, palabras, anchoMaximo) {
+  const lineas = [];
+  let actual = [];
+  palabras.forEach((_, indice) => {
+    const prueba = [...actual, indice].map((i) => palabras[i]).join(" ");
+    if (actual.length && pincel.measureText(prueba).width > anchoMaximo) {
+      lineas.push(actual);
+      actual = [indice];
+    } else {
+      actual = [...actual, indice];
+    }
+  });
+  if (actual.length) lineas.push(actual);
+  return lineas;
+}
+
+function rectRedondo(pincel, x, y, ancho, alto, radio) {
+  pincel.beginPath();
+  pincel.moveTo(x + radio, y);
+  pincel.arcTo(x + ancho, y, x + ancho, y + alto, radio);
+  pincel.arcTo(x + ancho, y + alto, x, y + alto, radio);
+  pincel.arcTo(x, y + alto, x, y, radio);
+  pincel.arcTo(x, y, x + ancho, y, radio);
+  pincel.closePath();
+}
+
+function altoDeLinea(tamano) {
+  return tamano * 1.28;
+}
+
+// Karaoke: se lee palabra a palabra y la que suena va en el color de la marca.
+function karaoke(pincel, cue, tiempo, ancho, alto, estilo) {
+  const acento = estilo.colorMarca || "#ffe14d";
+  const tamano = Math.round(ancho * 0.058);
+  const familia = fuente(estilo);
+  const palabras = String(cue.texto || "").split(" ").filter(Boolean);
+  if (!palabras.length) return;
+
+  pincel.font = `800 ${tamano}px ${familia}`;
+  pincel.textAlign = "left";
+  pincel.textBaseline = "middle";
+  pincel.lineJoin = "round";
+
+  const avance = Math.min(0.999, Math.max(0, (tiempo - cue.start) / Math.max(0.25, cue.end - cue.start)));
+  const activa = Math.min(palabras.length - 1, Math.floor(avance * palabras.length));
+
+  const lineas = agrupar(pincel, palabras, ancho * 0.84);
+  const altoLinea = altoDeLinea(tamano);
+  const bloque = lineas.length * altoLinea;
+  const centroY = alto * (ALTURAS[estilo.posicion] || ALTURAS.abajo);
+  const primera = centroY - bloque / 2 + altoLinea / 2;
+  const espacio = pincel.measureText(" ").width;
+
+  lineas.forEach((indices, fila) => {
+    const texto = indices.map((i) => palabras[i]).join(" ");
+    let x = (ancho - pincel.measureText(texto).width) / 2;
+    const y = primera + fila * altoLinea;
+    indices.forEach((i) => {
+      const palabra = palabras[i];
+      pincel.lineWidth = Math.max(4, tamano * 0.16);
+      pincel.strokeStyle = "rgba(0,0,0,0.85)";
+      pincel.strokeText(palabra, x, y);
+      pincel.fillStyle = i === activa ? acento : "#ffffff";
+      pincel.fillText(palabra, x, y);
+      x += pincel.measureText(palabra).width + espacio;
+    });
+  });
+}
+
+// Caja sólida: el texto va dentro de un bloque del color de la marca.
+function caja(pincel, cue, tiempo, ancho, alto, estilo) {
+  const fondo = estilo.colorMarca || "#141210";
+  const tamano = Math.round(ancho * 0.05);
+  const familia = fuente(estilo);
+
+  pincel.font = `800 ${tamano}px ${familia}`;
+  pincel.textAlign = "center";
+  pincel.textBaseline = "middle";
+  const lineas = envolver(pincel, cue.texto, ancho * 0.8);
+  const altoLinea = altoDeLinea(tamano);
+  const bloque = lineas.length * altoLinea;
+  const centroY = alto * (ALTURAS[estilo.posicion] || ALTURAS.abajo);
+  const primera = centroY - bloque / 2 + altoLinea / 2;
+
+  let anchoMax = 0;
+  lineas.forEach((linea) => {
+    anchoMax = Math.max(anchoMax, pincel.measureText(linea).width);
+  });
+  const relleno = tamano * 0.55;
+  const x = (ancho - anchoMax) / 2 - relleno;
+  const y = primera - altoLinea / 2 - relleno * 0.55;
+  const anchoCaja = anchoMax + relleno * 2;
+  const altoCaja = bloque + relleno * 1.1;
+
+  pincel.fillStyle = fondo;
+  rectRedondo(pincel, x, y, anchoCaja, altoCaja, Math.min(altoCaja / 2, tamano * 0.3));
+  pincel.fill();
+
+  pincel.fillStyle = tinta(fondo);
+  lineas.forEach((linea, indice) => pincel.fillText(linea, ancho / 2, primera + indice * altoLinea));
+}
+
+// Minimalista: texto pequeño, sin caja y con una sombra suave.
+function minimal(pincel, cue, tiempo, ancho, alto, estilo) {
+  const tamano = Math.round(ancho * 0.036);
+  const familia = fuente(estilo);
+
+  pincel.font = `600 ${tamano}px ${familia}`;
+  pincel.textAlign = "center";
+  pincel.textBaseline = "middle";
+  const lineas = envolver(pincel, cue.texto, ancho * 0.8);
+  const altoLinea = altoDeLinea(tamano);
+  const bloque = lineas.length * altoLinea;
+  const centroY = alto * (ALTURAS[estilo.posicion] || ALTURAS.abajo);
+  const primera = centroY - bloque / 2 + altoLinea / 2;
+
+  pincel.shadowColor = "rgba(0,0,0,0.65)";
+  pincel.shadowBlur = tamano * 0.45;
+  pincel.fillStyle = "#ffffff";
+  lineas.forEach((linea, indice) => pincel.fillText(linea, ancho / 2, primera + indice * altoLinea));
+  pincel.shadowBlur = 0;
+  pincel.shadowColor = "transparent";
+}
+
+// Viral: mayúsculas, muy grande y con borde negro grueso.
+function viral(pincel, cue, tiempo, ancho, alto, estilo) {
+  const tamano = Math.round(ancho * 0.062);
+  const familia = fuente(estilo);
+  const texto = String(cue.texto || "").toUpperCase();
+
+  pincel.font = `900 ${tamano}px ${familia}`;
+  pincel.textAlign = "center";
+  pincel.textBaseline = "middle";
+  pincel.lineJoin = "round";
+  const lineas = envolver(pincel, texto, ancho * 0.86);
+  const altoLinea = altoDeLinea(tamano);
+  const bloque = lineas.length * altoLinea;
+  const centroY = alto * (ALTURAS[estilo.posicion] || ALTURAS.abajo);
+  const primera = centroY - bloque / 2 + altoLinea / 2;
+
+  pincel.lineWidth = Math.max(6, tamano * 0.2);
+  pincel.strokeStyle = "rgba(0,0,0,0.92)";
+  lineas.forEach((linea, indice) => pincel.strokeText(linea, ancho / 2, primera + indice * altoLinea));
+
+  pincel.fillStyle = "#ffffff";
+  lineas.forEach((linea, indice) => pincel.fillText(linea, ancho / 2, primera + indice * altoLinea));
+}
+
 export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = {}) {
   if (!cue) return;
 
+  if (esPlantilla(estilo.plantilla)) {
+    const plantilla = estilo.plantilla;
+    if (plantilla === "karaoke") karaoke(pincel, cue, tiempo, ancho, alto, estilo);
+    else if (plantilla === "caja") caja(pincel, cue, tiempo, ancho, alto, estilo);
+    else if (plantilla === "minimal") minimal(pincel, cue, tiempo, ancho, alto, estilo);
+    else viral(pincel, cue, tiempo, ancho, alto, estilo);
+    return;
+  }
+
   const modo = estilo.modo || "grandes";
-  const colores = COLORES[estilo.color] || COLORES.blanco;
+  const marca = estilo.colorMarca || "";
+  const colores =
+    estilo.color === "marca" && marca
+      ? { relleno: marca, borde: bordeDe(marca) }
+      : COLORES[estilo.color] || COLORES.blanco;
   const tamano = Math.round(ancho * (TAMANOS[modo] || TAMANOS.grandes));
 
   let texto = cue.texto;
@@ -122,13 +311,13 @@ export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = {}) {
     texto = palabras[Math.floor(avance * palabras.length)] || palabras[palabras.length - 1];
   }
 
-  pincel.font = `800 ${tamano}px Manrope, system-ui, sans-serif`;
+  pincel.font = `800 ${tamano}px ${fuente(estilo)}`;
   pincel.textAlign = "center";
   pincel.textBaseline = "middle";
   pincel.lineJoin = "round";
 
   const lineas = envolver(pincel, texto, ancho * 0.84);
-  const altoLinea = tamano * 1.28;
+  const altoLinea = altoDeLinea(tamano);
   const bloque = lineas.length * altoLinea;
   const centroY = alto * (ALTURAS[estilo.posicion] || ALTURAS.abajo);
   const primera = centroY - bloque / 2 + altoLinea / 2;
@@ -141,17 +330,10 @@ export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = {}) {
     const relleno = tamano * 0.42;
     const x = (ancho - anchoMax) / 2 - relleno;
     const y = primera - altoLinea / 2 - relleno * 0.5;
-    const w = anchoMax + relleno * 2;
-    const h = bloque + relleno;
-    const radio = Math.min(h / 2, tamano * 0.45);
+    const anchoCaja = anchoMax + relleno * 2;
+    const altoCaja = bloque + relleno;
     pincel.fillStyle = "rgba(0,0,0,0.55)";
-    pincel.beginPath();
-    pincel.moveTo(x + radio, y);
-    pincel.arcTo(x + w, y, x + w, y + h, radio);
-    pincel.arcTo(x + w, y + h, x, y + h, radio);
-    pincel.arcTo(x, y + h, x, y, radio);
-    pincel.arcTo(x, y, x + w, y, radio);
-    pincel.closePath();
+    rectRedondo(pincel, x, y, anchoCaja, altoCaja, Math.min(altoCaja / 2, tamano * 0.45));
     pincel.fill();
   }
 
@@ -165,4 +347,18 @@ export function dibujarCue(pincel, cue, tiempo, ancho, alto, estilo = {}) {
     pincel.fillStyle = colores.relleno;
     pincel.fillText(linea, ancho / 2, y);
   });
+}
+
+// El logo del kit de marca, en la esquina elegida, en todos los fotogramas.
+export function dibujarLogo(pincel, logo, ancho, alto, posicion = "arriba-derecha") {
+  const anchoReal = logo?.naturalWidth || logo?.width || 0;
+  const altoReal = logo?.naturalHeight || logo?.height || 0;
+  if (!anchoReal || !altoReal) return;
+
+  const anchoLogo = Math.round(ancho * 0.13);
+  const altoLogo = Math.round((altoReal / anchoReal) * anchoLogo);
+  const margen = Math.round(ancho * 0.05);
+  const x = String(posicion).includes("derecha") ? ancho - margen - anchoLogo : margen;
+  const y = String(posicion).includes("abajo") ? alto - margen - altoLogo : margen;
+  pincel.drawImage(logo, x, y, anchoLogo, altoLogo);
 }

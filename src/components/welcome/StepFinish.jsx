@@ -17,6 +17,7 @@ export default function StepFinish({
   activa = 0,
   comparando = false,
   debug = false,
+  gratis = false,
   onCambiar,
   onComparar,
   onRetocar,
@@ -139,6 +140,14 @@ export default function StepFinish({
         <p className="mt-2 rounded-2xl border border-flame/25 bg-flame/[0.06] px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
           <span className="font-extrabold text-flame">De tu texto: </span>
           {montaje.aplicado.join(" · ")}
+        </p>
+      )}
+
+      {gratis && (
+        <p className="mt-2 rounded-2xl border border-ink/12 bg-white/60 px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
+          <span className="font-extrabold text-ink">Tu vídeo gratis: </span>
+          completo, con todas las funciones y sin marca de agua. A partir del segundo hace falta un
+          plan.
         </p>
       )}
 

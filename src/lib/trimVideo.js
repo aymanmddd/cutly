@@ -1,5 +1,5 @@
 import { crearPista } from "@/lib/musicBed";
-import { dibujarCue } from "@/lib/subtitles";
+import { dibujarCue, dibujarLogo } from "@/lib/subtitles";
 
 const FORMATOS = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
@@ -204,6 +204,10 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
               const ahora = video.currentTime;
               const cue = cues.find((linea) => ahora >= linea.start && ahora <= linea.end);
               if (cue) dibujarCue(pincel, cue, ahora, canvas.width, canvas.height, opciones.estiloSub);
+            }
+            // El logo del kit de marca va encima de todo, en todos los fotogramas.
+            if (opciones.logo) {
+              dibujarLogo(pincel, opciones.logo, canvas.width, canvas.height, opciones.logoPosicion);
             }
           } catch {
             // fotograma todavía no disponible: el siguiente lo pinta

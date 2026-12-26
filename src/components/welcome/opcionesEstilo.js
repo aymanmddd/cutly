@@ -41,6 +41,15 @@ export const SUBTITULOS = [
   DECIDE,
 ];
 
+// Plantillas cerradas: fijan tamaño, color y forma. «A tu gusto» usa los controles de siempre.
+export const PLANTILLA_SUB = [
+  { id: "libre", label: "A tu gusto" },
+  { id: "karaoke", label: "Karaoke, palabra a palabra" },
+  { id: "caja", label: "Caja sólida" },
+  { id: "minimal", label: "Minimalista" },
+  { id: "viral", label: "Viral con borde" },
+];
+
 export const ESTILO_SUB = [
   { id: "grandes", label: "Grandes y llamativos" },
   { id: "discretos", label: "Discretos" },
@@ -59,6 +68,7 @@ export const COLOR_SUB = [
   { id: "blanco", label: "Blanco" },
   { id: "amarillo", label: "Amarillo" },
   { id: "negro", label: "Negro" },
+  { id: "marca", label: "El color de tu marca" },
   DECIDE,
 ];
 

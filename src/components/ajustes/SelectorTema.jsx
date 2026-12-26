@@ -6,6 +6,7 @@ const OPCIONES = [
   {
     id: "dispositivo",
     label: "El de mi dispositivo",
+    nota: "(predeterminado)",
     detalle: "Cambia solo cuando cambia tu móvil u ordenador.",
     icono: Monitor,
   },
@@ -21,7 +22,7 @@ export default function SelectorTema() {
 
   return (
     <div className="space-y-2">
-      {OPCIONES.map(({ id, label, detalle, icono: Icono }) => {
+      {OPCIONES.map(({ id, label, nota, detalle, icono: Icono }) => {
         const activo = preferido === id;
         return (
           <button
@@ -39,7 +40,10 @@ export default function SelectorTema() {
               aria-hidden="true"
             />
             <span className="flex-1">
-              <span className="block text-[13px] font-extrabold text-ink">{label}</span>
+              <span className="block text-[13px] font-extrabold text-ink">
+                {label}
+                {nota && <span className="ml-1 font-bold text-ink-soft">{nota}</span>}
+              </span>
               <span className="mt-0.5 block text-[11.5px] leading-snug text-ink-soft">{detalle}</span>
             </span>
             <span

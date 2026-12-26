@@ -373,20 +373,20 @@ function dibujarC(pincel, x, y, lado, color, cuna) {
 // derecha y por debajo de la banda de subtítulos. Solo en el vídeo gratis.
 export function dibujarMarcaAgua(pincel, ancho, alto) {
   const lado = Math.max(26, Math.round(alto * 0.026));
-  const texto = "utly";
-  const hueco = lado * 0.18;
-  const relleno = lado * 0.34;
+  const texto = "UTLY";
+  const relleno = lado * 0.3;
 
   if (pincel.save) pincel.save();
-  // La C manda: «utly» se queda en el 30% de su alto.
-  pincel.font = `700 ${Math.round(lado * 0.42)}px Manrope, system-ui, sans-serif`;
-  if ("letterSpacing" in pincel) pincel.letterSpacing = "-0.03em";
+  pincel.font = `700 ${Math.round(lado * 0.55)}px Manrope, system-ui, sans-serif`;
+  if ("letterSpacing" in pincel) pincel.letterSpacing = "-0.02em";
   pincel.textAlign = "left";
-  pincel.textBaseline = "middle";
+  pincel.textBaseline = "alphabetic";
 
+  // La punta de la cuña está al 95% del ancho de la C: la palabra arranca pegada a ella.
+  const xTexto = relleno + lado * 1.05;
   const anchoTexto = pincel.measureText(texto).width;
-  const anchoCaja = relleno + lado + hueco + anchoTexto + relleno;
-  const altoCaja = lado + relleno * 1.6;
+  const anchoCaja = xTexto + anchoTexto + relleno;
+  const altoCaja = lado + relleno * 1.2;
   const margen = Math.round(Math.min(ancho, alto) * 0.018);
   const x = ancho - margen - anchoCaja;
   const y = alto - margen - altoCaja;
@@ -396,10 +396,12 @@ export function dibujarMarcaAgua(pincel, ancho, alto) {
   rectRedondo(pincel, x, y, anchoCaja, altoCaja, altoCaja / 2);
   pincel.fill();
 
-  dibujarC(pincel, x + relleno, y + (altoCaja - lado) / 2, lado, "#f7f1e9", "#df4b26");
+  const yC = y + (altoCaja - lado) / 2;
+  dibujarC(pincel, x + relleno, yC, lado, "#f7f1e9", "#df4b26");
 
+  // La palabra apoya en la base de la C, no en su eje central.
   pincel.fillStyle = "#f7f1e9";
-  pincel.fillText(texto, x + relleno + lado + hueco, y + altoCaja / 2 + lado * 0.04);
+  pincel.fillText(texto, x + xTexto, yC + lado * (109 / 120));
   pincel.globalAlpha = 1;
   if (pincel.restore) pincel.restore();
 }

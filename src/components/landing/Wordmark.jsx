@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import CutlyMark from "@/components/landing/CutlyMark";
 
-const LETRAS = ["u", "t", "l", "y"];
+const LETRAS = ["U", "T", "L", "Y"];
 const GESTO = 120; // la C se aplasta y vuelve antes de que salga la palabra
 const PASO = 60;
 const ENTRADA = 120;
@@ -49,12 +49,12 @@ export default function Wordmark() {
     if (pathname !== "/") navigate({ to: "/" });
   };
 
-  // Al desplegar entra primero la «y» (la de la derecha); al recoger se va primero la «u».
+  // Al desplegar entra primero la «Y» (la de la derecha); al recoger se va primero la «U».
   const retraso = (indice) =>
     GESTO + (abierto ? LETRAS.length - 1 - indice : indice) * PASO;
 
   return (
-    <span className="inline-flex items-center overflow-visible">
+    <span className="inline-flex items-end overflow-visible">
       <button
         type="button"
         onClick={alternar}
@@ -69,12 +69,12 @@ export default function Wordmark() {
         </span>
       </button>
 
-      {/* Sin alto fijo, sin recortes: la caja crece con la t y la l, y la y baja libremente. */}
-      <span className="ml-3 inline-flex shrink-0 items-center gap-[1px] overflow-visible whitespace-nowrap py-[2px] font-body text-[19px] font-bold leading-[1.25] tracking-[-0.02em] text-ink">
+      {/* Apoyada en la base de la C, pegada a la cuña, sin alto fijo ni recortes. */}
+      <span className="ml-1 inline-flex shrink-0 translate-y-[2px] items-end gap-[1px] overflow-visible whitespace-nowrap font-body text-[21px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:translate-y-[3px] sm:text-[36px]">
         {LETRAS.map((letra, indice) => (
           <span
             key={`${letra}-${indice}`}
-            className="inline-block overflow-visible py-[4px]"
+            className="inline-block overflow-visible"
             style={{
               opacity: abierto ? 1 : 0,
               transform: abierto ? "translateX(0)" : "translateX(8px)",

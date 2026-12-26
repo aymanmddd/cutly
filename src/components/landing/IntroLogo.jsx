@@ -20,8 +20,27 @@ const VIDEOS = {
 const FONDOS = { claro: "#F3EDE3", oscuro: "#000000" };
 
 // Gestos que cuentan como toque real: con ellos el navegador ya deja sonar.
-const GESTOS = ["pointerdown", "touchstart", "click", "keydown", "wheel", "scroll"];
-const REINTENTOS = ["pointermove", "touchmove", "visibilitychange"];
+const GESTOS = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+
+// Marca de que este navegador ya dejó sonar la intro: en cada refresco se vuelve a intentar.
+const MARCA_SONIDO = "cutly_sonido_ok";
+const REINTENTOS = [0, 150, 600];
+
+function sonidoRecordado() {
+  try {
+    return window.localStorage.getItem(MARCA_SONIDO) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function recordarSonido() {
+  try {
+    window.localStorage.setItem(MARCA_SONIDO, "1");
+  } catch {
+    /* sin almacenamiento: se sigue intentando igual */
+  }
+}
 
 export default function IntroLogo() {
   const [fuente, setFuente] = useState(null);
@@ -43,26 +62,59 @@ export default function IntroLogo() {
   useEffect(() => {
     const elemento = video.current;
     if (!elemento) return;
-    elemento.volume = 1;
-    elemento.playbackRate = 1;
-    elemento.muted = false;
-    const intento = elemento.play();
-    if (intento?.catch) {
-      intento.catch(() => {
-        // El navegador no deja sonar sin un toque: la animación sigue en silencio
-        // y el primer gesto la vuelve a empezar con sonido.
-        elemento.muted = true;
-        elemento.play().catch(() => {});
+
+    let vivo = true;
+    let suena = false;
+    const temporizadores = [];
+
+    // Un intento con sonido: si el navegador lo permite, la marca queda guardada.
+    const conSonido = () => {
+      elemento.muted = false;
+      elemento.volume = 1;
+      const intento = elemento.play();
+      if (!intento?.then) return Promise.resolve(false);
+      return intento.then(
+        () => {
+          if (elemento.muted) return false;
+          suena = true;
+          recordarSonido();
+          return true;
+        },
+        () => false,
+      );
+    };
+
+    const arrancar = async () => {
+      elemento.playbackRate = 1;
+      if (await conSonido()) return;
+      if (!vivo) return;
+      // El navegador no deja sonar todavía: la animación sigue, en silencio.
+      elemento.muted = true;
+      elemento.play().catch(() => {});
+      // Si ya tocó la web antes, puede permitirlo un instante después de cargar.
+      if (!sonidoRecordado()) return;
+      REINTENTOS.forEach((ms) => {
+        temporizadores.push(
+          window.setTimeout(() => {
+            if (vivo && !suena) conSonido();
+          }, ms),
+        );
       });
-    }
+    };
+
+    arrancar();
     const tope = window.setTimeout(() => setVisible(false), 12000);
-    return () => window.clearTimeout(tope);
+    return () => {
+      vivo = false;
+      window.clearTimeout(tope);
+      temporizadores.forEach((t) => window.clearTimeout(t));
+    };
   }, [fuente]);
 
+  // Un gesto de verdad: si estaba en silencio, vuelve a empezar con sonido.
   useEffect(() => {
     if (!fuente) return;
 
-    // Primer gesto: la animación vuelve a empezar desde el principio y se oye entera.
     const conGesto = () => {
       const elemento = video.current;
       if (!elemento || terminada.current || !elemento.muted) return;
@@ -74,26 +126,23 @@ export default function IntroLogo() {
         /* si aún no se puede colocar, arranca igual */
       }
       const intento = elemento.play();
-      if (intento?.catch) intento.catch(() => {});
-    };
-
-    // Movimiento o vuelta a la pestaña: se insiste en encender el sonido sin reiniciar.
-    const insistir = () => {
-      const elemento = video.current;
-      if (!elemento || terminada.current || !elemento.muted) return;
-      elemento.muted = false;
-      elemento.volume = 1;
-      const intento = elemento.play();
-      if (intento?.catch) intento.catch(() => {});
+      if (intento?.then) {
+        intento.then(
+          () => {
+            if (!elemento.muted) recordarSonido();
+          },
+          () => {
+            // El navegador sigue sin dejar sonar: la animación continúa, en silencio.
+            elemento.muted = true;
+            elemento.play().catch(() => {});
+          },
+        );
+      }
     };
 
     const opciones = { passive: true };
     GESTOS.forEach((evento) => window.addEventListener(evento, conGesto, opciones));
-    REINTENTOS.forEach((evento) => window.addEventListener(evento, insistir, opciones));
-    return () => {
-      GESTOS.forEach((evento) => window.removeEventListener(evento, conGesto, opciones));
-      REINTENTOS.forEach((evento) => window.removeEventListener(evento, insistir, opciones));
-    };
+    return () => GESTOS.forEach((evento) => window.removeEventListener(evento, conGesto, opciones));
   }, [fuente]);
 
   const terminar = () => {
@@ -111,7 +160,6 @@ export default function IntroLogo() {
       <video
         ref={video}
         src={fuente}
-        autoPlay
         playsInline
         preload="auto"
         aria-hidden="true"

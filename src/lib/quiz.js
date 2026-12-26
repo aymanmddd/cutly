@@ -51,6 +51,13 @@ export const QUESTIONS = [
       { value: "u50", label: "Menos de 50 € al mes", euros: 30, basis: "el punto medio de menos de 50" },
       { value: "50-200", label: "Entre 50 y 200 € al mes", euros: 125, basis: "el punto medio de 50 a 200" },
       { value: "200+", label: "Más de 200 € al mes", euros: 200, basis: "el mínimo de más de 200" },
+      {
+        value: "never",
+        label: "Nunca he montado un vídeo",
+        euros: 0,
+        basis: "nunca has montado un vídeo, así que no pagas a nadie por ello",
+        nunca: true,
+      },
     ],
   },
 ];
@@ -109,8 +116,10 @@ export function computeRecap(answers) {
     }`,
     eurosLine: noVideos
       ? "Todavía no pagas a nadie: el coste es tu tiempo."
-      : spend.euros > 0
-        ? `${spend.euros} € al mes en montaje (${spend.basis}).`
-        : "Hoy no pagas a nadie: el coste es tu tiempo.",
+      : spend.nunca
+        ? "Nunca has montado uno: cuando empieces, el coste será tu tiempo."
+        : spend.euros > 0
+          ? `${spend.euros} € al mes en montaje (${spend.basis}).`
+          : "Hoy no pagas a nadie: el coste es tu tiempo.",
   };
 }

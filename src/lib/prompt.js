@@ -21,7 +21,9 @@ const seg = (valor) => `${String(valor).replace(".", ",")} s`;
 // Traduce el cuestionario (y lo que escribe la persona) en órdenes concretas para el montaje.
 // El texto manda sobre las respuestas, y lo que no se puede hacer sale en `avisos`.
 // Si el texto es ambiguo, `aclaracion` trae la pregunta exacta que hay que hacer antes de montar.
-export function interpretarPrompt(estilo = {}) {
+export function interpretarPrompt(estilo = {}, opciones = {}) {
+  // El audio elegido no depende de la transcripción: solo un audio ilegible cambia el plan.
+  const audioLegible = opciones.audioLegible !== false;
   const {
     texto = "",
     audio = "decide",
@@ -147,15 +149,23 @@ export function interpretarPrompt(estilo = {}) {
     audioFinal = "original";
     aplicado.push("sin música");
   }
-  if (/(sin audio|quita el audio|mudo|muda|sin sonido|sin voz)/.test(t)) {
+  // El texto manda, pero pedir música no quita la voz: solo «solo música» o «sin voz» la quitan.
+  const pideSinAudio = /(sin audio|quita el audio|quita la voz|mudo|muda|sin sonido)/.test(t);
+  const hablaDeTramos =
+    /(tramos? sin voz|donde no se o[ií]ga|cuando no se o[ií]ga|cuando hable|no se oiga voz)/.test(t);
+  const pideSoloMusica = !hablaDeTramos && /(solo m[uú]sica|sin voz)/.test(t);
+  const pideMezcla =
+    /(voz y m[uú]sica|m[uú]sica de fondo|mezcla|con m[uú]sica|pon m[uú]sica|a[ñn]ade m[uú]sica)/.test(t);
+
+  if (pideSinAudio) {
     audioFinal = "quitar";
     aplicado.push("sin el audio original");
-  } else if (/(voz y m[uú]sica|m[uú]sica de fondo|mezcla)/.test(t)) {
-    audioFinal = "mezcla";
-    aplicado.push("voz con música de fondo");
-  } else if (/(pon m[uú]sica|con m[uú]sica|a[ñn]ade m[uú]sica|solo m[uú]sica)/.test(t)) {
+  } else if (pideSoloMusica) {
     audioFinal = "musica";
     aplicado.push("solo música");
+  } else if (pideMezcla && audioFinal !== "quitar") {
+    audioFinal = "mezcla";
+    aplicado.push("voz con música de fondo");
   }
   if (/(limpia|quita el ruido|ruido de fondo|sin ruido)/.test(t)) limpiarRuido = true;
   if (/(deja el ruido|no toques el audio)/.test(t)) limpiarRuido = false;
@@ -168,7 +178,7 @@ export function interpretarPrompt(estilo = {}) {
   // Doblaje: se sustituye la voz por una traducción sintética.
   const idiomaEscrito = idiomaEnTexto(texto);
   const pideTraducir = /(traduce|traducir|traducci|doblaje|dobla)/.test(t);
-  const doblajeActivo = doblaje === "si" || (pideTraducir && Boolean(idiomaEscrito));
+  let doblajeActivo = doblaje === "si" || (pideTraducir && Boolean(idiomaEscrito));
   let idiomaDoblar = idiomaDoblaje === "decide" ? "es" : idiomaDoblaje;
   if (doblajeActivo && idiomaEscrito) idiomaDoblar = idiomaEscrito.id;
   if (doblajeActivo) {
@@ -181,6 +191,20 @@ export function interpretarPrompt(estilo = {}) {
     if (quiereMusica) aplicado.push("música por debajo de la voz");
   } else if (limpiarRuido) {
     aplicado.push("audio más limpio");
+  }
+
+  // Sin audio legible no hay voz que meter ni voz que doblar: solo aquí cambia la opción elegida,
+  // y se dice claro. «Mantener la voz» sigue dando el vídeo tal cual, sin recomprimir.
+  if (!audioLegible) {
+    doblajeActivo = false;
+    limpiarRuido = false;
+    if (audioFinal === "mezcla" || audioFinal === "doblaje") {
+      audioFinal = "musica";
+      const limpio = aplicado.filter((linea) => !/(audio|música|voz doblada)/i.test(linea));
+      aplicado.length = 0;
+      aplicado.push(...limpio, "solo música");
+      avisos.push("Este vídeo no se deja leer el audio: sale con música en vez de tu voz.");
+    }
   }
 
   // ---- Subtítulos ----

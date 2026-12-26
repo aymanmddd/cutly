@@ -42,7 +42,11 @@ export default function StepStyle({
 }) {
   const [estilo, setEstilo] = useState(inicial);
   const [revisando, setRevisando] = useState(false);
-  const plan = useMemo(() => interpretarPrompt(estilo), [estilo]);
+  // El plan enseña lo mismo que se va a montar, se lea o no se lea el audio.
+  const plan = useMemo(() => interpretarPrompt(estilo, { audioLegible: puedeDoblar }), [
+    estilo,
+    puedeDoblar,
+  ]);
 
   const cambiar = (campo) => (valor) =>
     setEstilo((actual) => {

@@ -150,14 +150,6 @@ export default function StepFinish({
         </p>
       ))}
 
-      {montaje.musica && (
-        <p className="mt-2 rounded-2xl bg-flame/10 px-3.5 py-3 text-[12px] leading-snug text-ink-soft">
-          Montado sin el audio original y con el estilo{" "}
-          <span className="font-extrabold text-flame">{montaje.musica}</span> elegido. La pista de
-          fondo entra en cuanto la tengamos lista.
-        </p>
-      )}
-
       <VersionBar
         versiones={versiones}
         activa={activa}

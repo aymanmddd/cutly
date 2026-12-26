@@ -361,7 +361,8 @@ function Bienvenida() {
 
     setEstilo(nuevoEstilo);
     guardarEstilo(nuevoEstilo).catch(() => {});
-    const plan = interpretarPrompt(nuevoEstilo);
+    // El plan sabe si el audio se puede leer: así el audio elegido nunca se cambia por sorpresa.
+    const plan = interpretarPrompt(nuevoEstilo, { audioLegible: Boolean(result.audio) });
     // Sin voz legible no hay nada que doblar: se cae a las otras opciones de audio.
     const quiereDoblaje = plan.doblaje.activo && Boolean(result.audio);
     const doblajeListo = doblaje.estado === "listo" && doblaje.idioma === plan.doblaje.idioma;
@@ -411,14 +412,10 @@ function Bienvenida() {
       : plan.recortarExtremos
         ? conExtremos(corte.silences, todos, result.duration)
         : corte.silences;
-    // Nunca se para el montaje por el audio: sin lectura, manda la opción elegida.
-    const modoAudio = conDoblaje
-      ? "doblaje"
-      : result.audio
-        ? plan.audio
-        : plan.audio === "quitar"
-          ? "quitar"
-          : "musica";
+    // Manda la opción elegida, en su orden: voz, voz con música, solo música o sin audio.
+    // Si el doblaje no está listo, entra la voz original con la música que pidió.
+    const audioElegido = nuevoEstilo.audio && nuevoEstilo.audio !== "decide" ? nuevoEstilo.audio : "original";
+    const modoAudio = conDoblaje ? "doblaje" : plan.audio === "doblaje" ? audioElegido : plan.audio;
     const total = Math.max(
       0,
       result.duration -
@@ -428,8 +425,20 @@ function Bienvenida() {
     if (quiereDoblaje && !conDoblaje) {
       avisos.push("La voz doblada no está lista: esta versión sale con el audio que elegiste.");
     }
-    if (!result.audio && plan.audio === "mezcla") {
-      avisos.push("Sin leer la voz no se puede mezclar: esta versión sale solo con música.");
+    // El resumen dice lo que de verdad lleva esta versión, no lo que se esperaba.
+    const resumenFinal = [...plan.resumen];
+    if (quiereDoblaje && !conDoblaje) {
+      const posicion = resumenFinal.findIndex((linea) => /^voz doblada/i.test(linea));
+      if (posicion >= 0) {
+        resumenFinal[posicion] =
+          modoAudio === "mezcla"
+            ? "Tu voz con música de fondo por debajo"
+            : modoAudio === "musica"
+              ? "Solo música, sin tu voz"
+              : modoAudio === "quitar"
+                ? "Sin audio"
+                : "Tu voz original, sin doblar";
+      }
     }
     if (!result.audio && plan.subtitulos.activo) {
       avisos.push("Este vídeo sale sin subtítulos: no hemos podido leer su voz.");
@@ -496,7 +505,7 @@ function Bienvenida() {
           duracion: salida.duration,
           musica: salida.musica,
           cortes: cortes.length,
-          resumen: plan.resumen,
+          resumen: resumenFinal,
           aplicado: plan.aplicado,
           avisos,
         };

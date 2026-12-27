@@ -8,7 +8,7 @@ const VIDEOS = {
   vo: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/74e7180d562a9df683dd892ab2d8fe2c_intro-vertical-oscuro.mp4",
 };
 
-// Elige el vídeo antes del primer pintado y lo arranca con sonido.
+// Elige el vídeo antes del primer pintado y lo arranca solo, sin esperar a nadie.
 export const INTRO_SCRIPT = `
 (function () {
   var V = ${JSON.stringify(VIDEOS)};
@@ -31,25 +31,10 @@ export const INTRO_SCRIPT = `
   capa.style.backgroundColor = claro ? "#F3EDE3" : "#000000";
 
   var vivo = true;
-  var suena = false;
   var relojes = [];
   var GESTOS = ["pointerdown", "touchstart", "touchend", "click", "keydown"];
   var OPC = { passive: true, capture: true };
 
-  function marcar() {
-    try { localStorage.setItem("cutly_sonido_ok", "1"); } catch (e) {}
-  }
-  function recordado() {
-    try { return localStorage.getItem("cutly_sonido_ok") === "1"; } catch (e) { return false; }
-  }
-  function conSonido() {
-    v.muted = false;
-    v.volume = 1;
-    var intento = v.play();
-    if (intento && intento.then) {
-      intento.then(function () { if (!v.muted) { suena = true; marcar(); } }, function () {});
-    }
-  }
   function quitarGestos() {
     for (var i = 0; i < GESTOS.length; i++) window.removeEventListener(GESTOS[i], conGesto, OPC);
   }
@@ -62,22 +47,29 @@ export const INTRO_SCRIPT = `
     capa.style.display = "none";
     try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
   }
-  // En iOS y Android el audio solo arranca dentro de un gesto real del usuario.
+  // Arranca sola: con sonido y, si el navegador lo rechaza, en silencio, entera igual.
+  function arrancar() {
+    v.muted = false;
+    v.volume = 1;
+    var intento = v.play();
+    if (intento && intento.catch) {
+      intento.catch(function () {
+        v.muted = true;
+        var segundo = v.play();
+        if (segundo && segundo.catch) segundo.catch(function () {});
+      });
+    }
+  }
+  // Si arrancó en silencio, el primer gesto real la enciende desde donde va.
   function conGesto() {
-    if (!vivo) return;
-    if (!v.paused && !v.muted) return;
-    try { v.currentTime = 0; } catch (e) {}
-    conSonido();
+    if (!vivo || !v.muted || v.paused) return;
+    v.muted = false;
+    v.volume = 1;
   }
 
   v.playbackRate = 1;
   try { v.currentTime = 0; } catch (e) {}
-  conSonido();
-  if (recordado()) {
-    [0, 150, 600].forEach(function (ms) {
-      relojes.push(setTimeout(function () { if (vivo && !suena) conSonido(); }, ms));
-    });
-  }
+  arrancar();
   for (var g = 0; g < GESTOS.length; g++) window.addEventListener(GESTOS[g], conGesto, OPC);
   v.addEventListener("ended", cerrar);
   v.addEventListener("error", cerrar);

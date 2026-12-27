@@ -1,5 +1,6 @@
 import { crearPista } from "@/lib/musicBed";
-import { dibujarCue, dibujarLogo, dibujarMarcaAgua } from "@/lib/subtitles";
+import { dibujarCue, dibujarLogo } from "@/lib/subtitles";
+import { brilloMedio, cargarMarcas, dibujarMarca } from "@/lib/marcaAgua";
 
 const FORMATOS = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
@@ -88,6 +89,7 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
     let pistaMusica = null;
     let fuenteDoblaje = null;
     let fuenteTramo = null;
+    let marcaAguaImagen = null;
 
     const cerrar = () => {
       if (pistaMusica) pistaMusica.stop();
@@ -211,7 +213,7 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
             }
             // La marca de agua solo entra en el vídeo gratis: con plan, el vídeo sale limpio.
             if (opciones.marcaAgua) {
-              dibujarMarcaAgua(pincel, canvas.width, canvas.height);
+              dibujarMarca(pincel, marcaAguaImagen, canvas.width, canvas.height);
             }
           } catch {
             // fotograma todavía no disponible: el siguiente lo pinta
@@ -231,6 +233,25 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
             video.addEventListener("seeked", alLlegar);
             video.currentTime = segundo;
           });
+
+        // La marca de agua elige su color una sola vez: mide el brillo de la esquina
+        // inferior derecha en el fotograma del medio y usa la misma versión en todo el vídeo.
+        if (opciones.marcaAgua) {
+          const marcas = await cargarMarcas();
+          let blanca = true;
+          try {
+            await irA(duration / 2);
+            pincel.drawImage(video, xDibujo, yDibujo, anchoDibujo, altoDibujo);
+            const zonaX = Math.floor(canvas.width * 0.75);
+            const zonaY = Math.floor(canvas.height * 0.75);
+            const zonaAncho = Math.max(1, canvas.width - zonaX);
+            const zonaAlto = Math.max(1, canvas.height - zonaY);
+            blanca = brilloMedio(pincel, zonaX, zonaY, zonaAncho, zonaAlto) < 128;
+          } catch {
+            blanca = true;
+          }
+          marcaAguaImagen = blanca ? marcas.blanca : marcas.negra;
+        }
 
         recorder.start(250);
         if (conDoblaje && destino) {

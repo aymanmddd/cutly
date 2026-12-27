@@ -19,30 +19,44 @@ export const Route = createRootRoute({
       { title: "Base44 App" },
       { name: "description", content: "A full-stack Base44 app built with TanStack Start." },
     ],
-    // Iconos: el cuadrado negro con el play, sin la cinta de vídeo del icono genérico.
+    // Iconos: la C de la animación, oscura sobre tema claro y crema sobre tema oscuro.
     links: [
       {
         rel: "icon",
-        type: "image/png",
-        sizes: "32x32",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/0ca2d612960969c57b4956287c45524b_cuadrado.ico",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/6357ca0302452821f3c472b013c53e64_oscura.ico",
       },
       {
         rel: "icon",
         type: "image/png",
         sizes: "192x192",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/4a75d609b6cd40bfb7b41127d7fb87c7_cuadrado-192.png",
+        media: "(prefers-color-scheme: light)",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/7cf5e812efb35fc49c1b786e431b1701_oscura-192.png",
       },
       {
         rel: "icon",
         type: "image/png",
         sizes: "512x512",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/109da75a5de314caea4138cf6fd07f50_cuadrado-512.png",
+        media: "(prefers-color-scheme: light)",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/7b12816c28d77cdba67c63206375f165_oscura-512.png",
+      },
+      {
+        rel: "icon",
+        type: "image/png",
+        sizes: "192x192",
+        media: "(prefers-color-scheme: dark)",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/508d836b98cea8db40ad44912cf96f72_clara-192.png",
+      },
+      {
+        rel: "icon",
+        type: "image/png",
+        sizes: "512x512",
+        media: "(prefers-color-scheme: dark)",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/8b47d9f5b4f20430fe3d4b8761773a95_clara-512.png",
       },
       {
         rel: "apple-touch-icon",
         sizes: "180x180",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/48f595644a3cfc4f4045d8f34f740f9f_cuadrado-180.png",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/0675df46156a11282edee8157b5c676d_toque-180.png",
       },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },

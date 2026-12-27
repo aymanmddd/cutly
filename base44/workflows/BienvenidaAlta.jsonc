@@ -1,0 +1,39 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "app_user_auth",
+      "events": [
+        "signup"
+      ]
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "email_de_bienvenida",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "enviar_bienvenida": {
+          "call": "send_email",
+          "with": {
+            "template_name": "Bienvenida",
+            "to": "${ .trigger.email }",
+            "category": "transactional",
+            "description": "Da la bienvenida y lleva a subir el primer v\u00eddeo"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Enviar la bienvenida",
+            "description": "Al primer inicio de sesi\u00f3n"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Env\u00eda un email corto de bienvenida en el primer inicio de sesi\u00f3n de cada persona.",
+  "name": "Email de bienvenida"
+}

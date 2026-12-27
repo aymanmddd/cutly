@@ -5,7 +5,7 @@ import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
-import IntroLogo from "@/components/landing/IntroLogo";
+import { INTRO_SCRIPT } from "@/lib/introInicial";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 
@@ -60,9 +60,8 @@ function RootComponent() {
 
   return (
     <AuthProvider>
-      <Outlet />
-      <Toaster />
-      <IntroLogo />
+    <Outlet />
+    <Toaster />
     </AuthProvider>
   );
 }
@@ -72,6 +71,18 @@ function RootDocument({ children }) {
   return (
     <html lang="es" suppressHydrationWarning>
       <head>
+        {/* La intro tapa la web desde el primer fotograma: el logo primero, la web después. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "document.documentElement.classList.add('cutly-intro-on')",
+          }}
+        />
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              "html.cutly-intro-on #root,html.cutly-intro-on body > *:not(#cutly-intro):not(script){visibility:hidden}html.cutly-intro-on body{overflow:hidden}",
+          }}
+        />
         <HeadContent />
         {/* El tema (elegido o el del dispositivo) se aplica antes de pintar: sin destello. */}
         <script
@@ -83,6 +94,30 @@ function RootDocument({ children }) {
       </head>
       {/* data-react-root: the builder's preview bridge looks for #root and falls back to this. */}
       <body data-react-root="true">
+        {/* La intro ya viene pintada en el HTML inicial: se ve antes que el bundle. */}
+        <div
+          id="cutly-intro"
+          suppressHydrationWarning
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 99999,
+            background: "#000000",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <video
+            id="cutly-intro-video"
+            suppressHydrationWarning
+            playsInline
+            preload="auto"
+            aria-hidden="true"
+            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+          />
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         {children}
         <Base44Scripts />
         <Scripts />

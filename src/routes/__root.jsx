@@ -19,35 +19,30 @@ export const Route = createRootRoute({
       { title: "Base44 App" },
       { name: "description", content: "A full-stack Base44 app built with TanStack Start." },
     ],
-    // Iconos cuadrados: la C con el play, sin la cinta de vídeo del icono genérico.
+    // Iconos: el cuadrado negro con el play, sin la cinta de vídeo del icono genérico.
     links: [
       {
         rel: "icon",
         type: "image/png",
         sizes: "32x32",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/9eebbfe149c2fbbbec834622dc32e7b3_favicon.ico",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/0ca2d612960969c57b4956287c45524b_cuadrado.ico",
       },
       {
         rel: "icon",
         type: "image/png",
         sizes: "192x192",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/db76b30873313bf61c217898e1994a46_icon-192.png",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/4a75d609b6cd40bfb7b41127d7fb87c7_cuadrado-192.png",
       },
       {
         rel: "icon",
         type: "image/png",
         sizes: "512x512",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/140da5c8fe995e8034c4650b6037806f_icon-512.png",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/109da75a5de314caea4138cf6fd07f50_cuadrado-512.png",
       },
       {
         rel: "apple-touch-icon",
         sizes: "180x180",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/33fc5ff359097e86a68cbe972e8f9a6f_icon-180.png",
-      },
-      {
-        rel: "mask-icon",
-        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/140da5c8fe995e8034c4650b6037806f_icon-512.png",
-        color: "#DF4B26",
+        href: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/48f595644a3cfc4f4045d8f34f740f9f_cuadrado-180.png",
       },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },

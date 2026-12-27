@@ -1,0 +1,20 @@
+{
+  "name": "Cutly",
+  "short_name": "Cutly",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13110D",
+  "theme_color": "#DF4B26",
+  "icons": [
+    {
+      "src": "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/db76b30873313bf61c217898e1994a46_icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/140da5c8fe995e8034c4650b6037806f_icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

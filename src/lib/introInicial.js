@@ -16,38 +16,20 @@ export const INTRO_SCRIPT = `
   var capa = document.getElementById("cutly-intro");
   var v = document.getElementById("cutly-intro-video");
   if (!capa || !v) return;
-
-  // Mismo criterio y misma clave de tema que la app: la preferencia guardada manda.
   var guardado = null;
   try { guardado = localStorage.getItem("cutly-tema"); } catch (e) {}
   var tema = raiz.getAttribute("data-theme");
-  var claro = guardado === "claro" ? true
-    : guardado === "oscuro" ? false
-    : tema ? tema === "claro"
-    : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
-
+  var claro = guardado === "claro" ? true : guardado === "oscuro" ? false : tema ? tema === "claro" : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
   var clave = (window.innerWidth >= 768 ? "h" : "v") + (claro ? "c" : "o");
   if (V[clave]) v.src = V[clave];
   capa.style.backgroundColor = claro ? "#F3EDE3" : "#000000";
-
-  // El <audio> oculto con el mismo mp4: iOS desbloquea antes un elemento de audio
-  // que un vídeo, así el clic final se oye aunque el vídeo siga en silencio.
-  var audio = document.createElement("audio");
-  audio.id = "cutly-intro-audio";
-  audio.preload = "auto";
-  audio.setAttribute("playsinline", "");
-  audio.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
-  if (V[clave]) audio.src = V[clave];
-  capa.appendChild(audio);
 
   var vivo = true;
   var relojes = [];
   var GESTOS = ["pointerdown", "touchstart", "touchend", "click", "keydown"];
   var OPC = { passive: true, capture: true };
 
-  function quitarGestos() {
-    for (var i = 0; i < GESTOS.length; i++) document.removeEventListener(GESTOS[i], conGesto, OPC);
-  }
+  function quitarGestos() { for (var i = 0; i < GESTOS.length; i++) document.removeEventListener(GESTOS[i], conGesto, OPC); }
   function cerrar() {
     if (!vivo) return;
     vivo = false;
@@ -55,12 +37,9 @@ export const INTRO_SCRIPT = `
     quitarGestos();
     raiz.classList.remove("cutly-intro-on");
     capa.style.display = "none";
-    try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {}
     try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
   }
-  // Antes que nada, al cargar: play() con sonido (Chrome de escritorio con visitas
-  // previas lo permite y la animación suena desde el primer fotograma).
-  // Si el navegador lo rechaza, arranca en silencio y sonará con el primer toque.
+  // El vídeo SIEMPRE se reproduce: con sonido si el navegador deja, en silencio si no.
   function arrancar() {
     v.muted = false;
     v.volume = 1;
@@ -73,41 +52,21 @@ export const INTRO_SCRIPT = `
       });
     }
   }
-  // ¿Está sonando de verdad? O el vídeo con sonido, o el <audio> oculto en marcha.
-  function suena() {
-    return (!v.muted && !v.paused) || (!audio.paused && !audio.muted);
-  }
-
-  // Un único manejador, en document y en fase de captura: vale cualquier toque real.
-  // OJO: los play() con sonido van aquí dentro y de forma 100% SÍNCRONA.
-  // iOS y Android solo desbloquean el audio si la llamada ocurre en el propio gesto,
-  // nunca en un setTimeout ni detrás de una promesa.
+  // Un toque real: si aún está en silencio, se enciende y se vuelve a llamar a play()
+  // DENTRO del gesto. Si el navegador lo rechaza, se queda en silencio y sigue viéndose.
   function conGesto() {
     if (!vivo) return;
-    // Ya suena: no queda nada por desbloquear y el manejador se retira.
-    if (suena()) { quitarGestos(); return; }
-
-    // Toque casi al instante: se reinicia para que se oiga la animación entera.
-    if (v.currentTime < 0.3) { try { v.currentTime = 0; } catch (e) {} }
-
+    if (!v.muted && !v.paused) { quitarGestos(); return; }
     v.muted = false;
     v.volume = 1;
-    var intento = null;
-    try { intento = v.play(); } catch (e) {}
-
-    audio.muted = false;
-    audio.volume = 1;
-    try { audio.currentTime = v.currentTime || 0; } catch (e) {}
-    var arranqueAudio = null;
-    try { arranqueAudio = audio.play(); } catch (e) {}
-
-    // Si el <audio> es el que suena, el vídeo se calla: nunca el mismo audio dos veces.
-    if (arranqueAudio && arranqueAudio.then) {
-      arranqueAudio.then(function () { v.muted = true; }, function () {});
+    var intento = v.play();
+    if (intento && intento.catch) {
+      intento.catch(function () {
+        v.muted = true;
+        var segundo = v.play();
+        if (segundo && segundo.catch) segundo.catch(function () {});
+      });
     }
-    // Si el navegador rechaza el sonido del vídeo, sigue en silencio y se reintenta
-    // en el próximo gesto: la animación no se para en ningún caso.
-    if (intento && intento.catch) intento.catch(function () { v.muted = true; });
   }
 
   v.playbackRate = 1;

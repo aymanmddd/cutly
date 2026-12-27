@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
 const LETRAS = ["U", "T", "L", "Y"];
 const GESTO = 120; // la C se aplasta y vuelve antes de que salga la palabra
-const PASO = 60;
-const ENTRADA = 120;
+const PASO = 70; // cada letra sale 70 ms después de la anterior
+const DURACION = 380; // lo que tarda cada letra en llegar a su sitio
+const FUNDIDO = 140; // la letra se enciende en los primeros 140 ms
 const CLAVE = "cutly-logo-abierto";
 
 // La C de la animación, con su cuña naranja y el fondo transparente.
@@ -19,6 +20,36 @@ export default function Wordmark() {
   const [reducido, setReducido] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  // Cada letra arranca pegada a la cuña de la C: se mide su distancia real a la cuña.
+  const contenedorRef = useRef(null);
+  const botonCRef = useRef(null);
+  const letrasRef = useRef([]);
+  const [desplazamientos, setDesplazamientos] = useState([]);
+
+  useEffect(() => {
+    const medir = () => {
+      const cont = contenedorRef.current;
+      const boton = botonCRef.current;
+      if (!cont || !boton) return;
+      const xEn = (el) => {
+        let x = 0;
+        let nodo = el;
+        while (nodo && nodo !== cont) {
+          x += nodo.offsetLeft;
+          nodo = nodo.offsetParent;
+        }
+        return x;
+      };
+      const cuna = xEn(boton) + boton.offsetWidth;
+      setDesplazamientos(letrasRef.current.map((el) => (el ? cuna - xEn(el) : 0)));
+    };
+    medir();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(medir).catch(() => {});
+    }
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, []);
 
   useEffect(() => {
     const consulta = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -54,14 +85,19 @@ export default function Wordmark() {
     if (pathname !== "/") navigate({ to: "/" });
   };
 
-  // Al desplegar entra primero la «Y» (la de la derecha); al recoger se va primero la «U».
+  // Al desplegar sale primero la «U» (la de la cuña) y la «Y» la última;
+  // al recoger, la «Y» vuelve primero a la cuña y la «U» la última.
   const retraso = (indice) =>
-    GESTO + (abierto ? LETRAS.length - 1 - indice : indice) * PASO;
+    GESTO + (abierto ? indice : LETRAS.length - 1 - indice) * PASO;
 
   return (
     // La C y la palabra se apoyan en la misma línea: la base de la imagen y la de las letras.
-    <span className="inline-flex items-baseline overflow-visible font-display text-[38px] font-normal leading-none text-ink sm:text-[66px]">
+    <span
+      ref={contenedorRef}
+      className="inline-flex items-baseline overflow-visible font-display text-[38px] font-normal leading-none text-ink sm:text-[66px]"
+    >
       <button
+        ref={botonCRef}
         type="button"
         onClick={alternar}
         aria-label="Cutly"
@@ -88,21 +124,31 @@ export default function Wordmark() {
       </button>
 
       <span className="ml-[3px] inline-flex shrink-0 items-baseline gap-[0.02em] overflow-visible whitespace-nowrap text-[0.5em] leading-none tracking-[-0.02em]">
-        {LETRAS.map((letra, indice) => (
-          <span
-            key={`${letra}-${indice}`}
-            className="inline-block overflow-visible"
-            style={{
-              opacity: abierto ? 1 : 0,
-              transform: abierto ? "translateX(0)" : "translateX(8px)",
-              transition: reducido
-                ? "none"
-                : `opacity ${ENTRADA}ms ease-out ${retraso(indice)}ms, transform ${ENTRADA}ms ease-out ${retraso(indice)}ms`,
-            }}
-          >
-            {letra}
-          </span>
-        ))}
+        {LETRAS.map((letra, indice) => {
+          const espera = retraso(indice);
+          const dx = desplazamientos[indice] || 0;
+          // Al recoger, cada letra se apaga justo cuando llega a la cuña.
+          const esperaOpacidad = abierto ? espera : espera + (DURACION - FUNDIDO);
+          return (
+            <span
+              key={`${letra}-${indice}`}
+              ref={(el) => {
+                letrasRef.current[indice] = el;
+              }}
+              className="inline-block overflow-visible"
+              style={{
+                opacity: abierto ? 1 : 0,
+                transform: reducido ? "none" : abierto ? "translateX(0px)" : `translateX(${dx}px)`,
+                transition: reducido
+                  ? "none"
+                  : `transform ${DURACION}ms cubic-bezier(0.22, 1, 0.36, 1) ${espera}ms, opacity ${FUNDIDO}ms ease-out ${esperaOpacidad}ms`,
+                willChange: reducido ? "auto" : "transform, opacity",
+              }}
+            >
+              {letra}
+            </span>
+          );
+        })}
       </span>
     </span>
   );

@@ -30,9 +30,10 @@ export const INTRO_SCRIPT = `
   if (V[clave]) v.src = V[clave];
   capa.style.backgroundColor = claro ? "#F3EDE3" : "#000000";
 
-  // Un <audio> oculto con el mismo mp4: iOS desbloquea antes un elemento de audio
+  // El <audio> oculto con el mismo mp4: iOS desbloquea antes un elemento de audio
   // que un vídeo, así el clic final se oye aunque el vídeo siga en silencio.
   var audio = document.createElement("audio");
+  audio.id = "cutly-intro-audio";
   audio.preload = "auto";
   audio.setAttribute("playsinline", "");
   audio.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
@@ -45,7 +46,7 @@ export const INTRO_SCRIPT = `
   var OPC = { passive: true, capture: true };
 
   function quitarGestos() {
-    for (var i = 0; i < GESTOS.length; i++) window.removeEventListener(GESTOS[i], conGesto, OPC);
+    for (var i = 0; i < GESTOS.length; i++) document.removeEventListener(GESTOS[i], conGesto, OPC);
   }
   function cerrar() {
     if (!vivo) return;
@@ -72,49 +73,47 @@ export const INTRO_SCRIPT = `
       });
     }
   }
-  // Si arrancó en silencio, el primer gesto real la enciende desde donde va.
-  // OJO: el play() con sonido tiene que ir DENTRO del gesto y de forma síncrona.
+  // ¿Está sonando de verdad? O el vídeo con sonido, o el <audio> oculto en marcha.
+  function suena() {
+    return (!v.muted && !v.paused) || (!audio.paused && !audio.muted);
+  }
+
+  // Un único manejador, en document y en fase de captura: vale cualquier toque real.
+  // OJO: los play() con sonido van aquí dentro y de forma 100% SÍNCRONA.
   // iOS y Android solo desbloquean el audio si la llamada ocurre en el propio gesto,
-  // nunca en un setTimeout ni dentro de una promesa.
+  // nunca en un setTimeout ni detrás de una promesa.
   function conGesto() {
     if (!vivo) return;
-    var yaSuena = !v.muted && !v.paused;
+    // Ya suena: no queda nada por desbloquear y el manejador se retira.
+    if (suena()) { quitarGestos(); return; }
+
+    // Toque casi al instante: se reinicia para que se oiga la animación entera.
+    if (v.currentTime < 0.3) { try { v.currentTime = 0; } catch (e) {} }
 
     v.muted = false;
     v.volume = 1;
     var intento = null;
     try { intento = v.play(); } catch (e) {}
-    if (intento && intento.then) {
-      intento.then(
-        function () {
-          // El vídeo ya suena: el <audio> sobra y se calla para no oírlo dos veces.
-          if (!v.muted && !v.paused) { try { audio.pause(); } catch (e) {} }
-        },
-        function () {
-          // Sigue rechazando: vuelve al silencio, la animación continúa igual y se
-          // reintenta en cada gesto posterior, sin límite y sin reiniciar nada.
-          v.muted = true;
-          var segundo = v.play();
-          if (segundo && segundo.catch) segundo.catch(function () {});
-        }
-      );
-    }
 
-    if (yaSuena) return;
-    // En paralelo y en este mismo gesto, el <audio> con el mismo mp4 arranca desde
-    // el segundo exacto del vídeo: así se oye el clic aunque el vídeo siga mudo.
     audio.muted = false;
     audio.volume = 1;
     try { audio.currentTime = v.currentTime || 0; } catch (e) {}
-    var suena = null;
-    try { suena = audio.play(); } catch (e) {}
-    if (suena && suena.catch) suena.catch(function () {});
+    var arranqueAudio = null;
+    try { arranqueAudio = audio.play(); } catch (e) {}
+
+    // Si el <audio> es el que suena, el vídeo se calla: nunca el mismo audio dos veces.
+    if (arranqueAudio && arranqueAudio.then) {
+      arranqueAudio.then(function () { v.muted = true; }, function () {});
+    }
+    // Si el navegador rechaza el sonido del vídeo, sigue en silencio y se reintenta
+    // en el próximo gesto: la animación no se para en ningún caso.
+    if (intento && intento.catch) intento.catch(function () { v.muted = true; });
   }
 
   v.playbackRate = 1;
   try { v.currentTime = 0; } catch (e) {}
   arrancar();
-  for (var g = 0; g < GESTOS.length; g++) window.addEventListener(GESTOS[g], conGesto, OPC);
+  for (var g = 0; g < GESTOS.length; g++) document.addEventListener(GESTOS[g], conGesto, OPC);
   v.addEventListener("ended", cerrar);
   v.addEventListener("error", cerrar);
   relojes.push(setTimeout(cerrar, 12000));

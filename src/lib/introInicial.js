@@ -8,7 +8,7 @@ const VIDEOS = {
   vo: "https://base44.app/api/apps/6b2c544d3ad292f40819b8e0/files/mp/public/6b2c544d3ad292f40819b8e0/74e7180d562a9df683dd892ab2d8fe2c_intro-vertical-oscuro.mp4",
 };
 
-// Elige el vídeo antes del primer pintado y lo arranca solo, sin esperar a nadie.
+// Elige el vídeo antes del primer pintado y lo arranca solo, siempre en silencio.
 export const INTRO_SCRIPT = `
 (function () {
   var V = ${JSON.stringify(VIDEOS)};
@@ -23,56 +23,36 @@ export const INTRO_SCRIPT = `
   var clave = (window.innerWidth >= 768 ? "h" : "v") + (claro ? "c" : "o");
   if (V[clave]) v.src = V[clave];
   capa.style.backgroundColor = claro ? "#F3EDE3" : "#000000";
+  v.muted = true;
 
   var vivo = true;
   var relojes = [];
-  var GESTOS = ["pointerdown", "touchstart", "touchend", "click", "keydown"];
-  var OPC = { passive: true, capture: true };
-
-  function quitarGestos() { for (var i = 0; i < GESTOS.length; i++) document.removeEventListener(GESTOS[i], conGesto, OPC); }
   function cerrar() {
     if (!vivo) return;
     vivo = false;
     for (var i = 0; i < relojes.length; i++) clearTimeout(relojes[i]);
-    quitarGestos();
     raiz.classList.remove("cutly-intro-on");
     capa.style.display = "none";
     try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
   }
-  // El vídeo SIEMPRE se reproduce: con sonido si el navegador deja, en silencio si no.
+
+  // El vídeo va siempre en silencio y se reproduce solo.
   function arrancar() {
-    v.muted = false;
-    v.volume = 1;
+    v.muted = true;
+    v.playbackRate = 1;
     var intento = v.play();
     if (intento && intento.catch) {
       intento.catch(function () {
-        v.muted = true;
-        var segundo = v.play();
-        if (segundo && segundo.catch) segundo.catch(function () {});
-      });
-    }
-  }
-  // Un toque real: si aún está en silencio, se enciende y se vuelve a llamar a play()
-  // DENTRO del gesto. Si el navegador lo rechaza, se queda en silencio y sigue viéndose.
-  function conGesto() {
-    if (!vivo) return;
-    if (!v.muted && !v.paused) { quitarGestos(); return; }
-    v.muted = false;
-    v.volume = 1;
-    var intento = v.play();
-    if (intento && intento.catch) {
-      intento.catch(function () {
-        v.muted = true;
-        var segundo = v.play();
-        if (segundo && segundo.catch) segundo.catch(function () {});
+        requestAnimationFrame(function () {
+          var otro = v.play();
+          if (otro && otro.catch) otro.catch(function () {});
+        });
       });
     }
   }
 
-  v.playbackRate = 1;
   try { v.currentTime = 0; } catch (e) {}
   arrancar();
-  for (var g = 0; g < GESTOS.length; g++) document.addEventListener(GESTOS[g], conGesto, OPC);
   v.addEventListener("ended", cerrar);
   v.addEventListener("error", cerrar);
   relojes.push(setTimeout(cerrar, 12000));

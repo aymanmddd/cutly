@@ -1,8 +1,5 @@
-// Base64 managed file: error-capture v1. Keep it as is, and keep it as–
-// replaces it with newer versions. The worker's entry: TanStack Start's default
-// page's loader and beforeload errors to Base64, what a visitor gets back is u–
-import { createStreamHandler, defaultStreamHandler } from '@tanstack/react-start/server';
 import { recordRouteError } from './lib/error-capture.server';
+import { createStreamHandler, defaultStreamHandler } from '@tanstack/react-start';
 
 // Runs once the router has loaded the page.
 const handler = createStreamHandler((ctx) => {

@@ -58,6 +58,7 @@ function Bienvenida() {
   const [paso, setPaso] = useState(pasoInicial(inicial.pasos));
   const [archivo, setArchivo] = useState(null);
   const [result, setResult] = useState(null);
+  const [adjuntos, setAdjuntos] = useState([]);
   const [analizando, setAnalizando] = useState(false);
   const [reintentando, setReintentando] = useState(false);
   const [mensaje, setMensaje] = useState("");
@@ -262,6 +263,7 @@ function Bienvenida() {
   };
 
   const handleFile = async (file, opciones = {}) => {
+    setAdjuntos([]);
     // Dentro del toque: en iOS el audio solo arranca si el contexto nace aquí.
     prepararAudio();
     setErrorArchivo(null);
@@ -284,7 +286,7 @@ function Bienvenida() {
       if (meta.duration > LIMITE_SEGUNDOS) {
         setAnalizando(false);
         setAvisoDuracion(
-          `Tu vídeo dura ${formatSpan(meta.duration)} y Cutly monta piezas de hasta 10 minutos. Recorta el tramo que quieras (o pásalo a 10 minutos) y lo montamos en cuanto lo subas.`,
+          `Tu vídeo dura ${formatSpan(meta.duration)} y Cutly monta piezas de hasta 5 minutos. Recorta el tramo que quieras (o pásalo a 5 minutos) y lo montamos en cuanto lo subas.`,
         );
         return;
       }
@@ -394,7 +396,7 @@ function Bienvenida() {
     const conDoblaje = quiereDoblaje && doblajeListo;
 
     // Sin audio legible y con la voz pedida, se entrega el archivo original sin recomprimir.
-    if (!result.audio && !conDoblaje && plan.audio === "original") {
+    if (!result.audio && !conDoblaje && plan.audio === "original" && !adjuntos.length) {
       const original = {
         url: URL.createObjectURL(archivo),
         estilo: nuevoEstilo,
@@ -521,6 +523,8 @@ function Bienvenida() {
         logoPosicion: marca?.logo_posicion,
         // La marca de agua de Cutly solo va en el vídeo gratis.
         marcaAgua: !dePago,
+        fotos: adjuntos.filter((x) => x.tipo === "foto"),
+        videos: adjuntos.filter((x) => x.tipo === "video"),
         formato: plan.formato,
         limpiarRuido: plan.limpiarRuido,
         zoom: plan.zoom,
@@ -781,6 +785,9 @@ function Bienvenida() {
               onListo={montar}
               onVolver={() => setPaso(2)}
               marca={marca}
+              adjuntos={adjuntos}
+              onAdjuntos={setAdjuntos}
+              duracionVideo={result?.duration || 0}
               userId={user.id}
               onGuardarMarca={actualizarMarca}
             />

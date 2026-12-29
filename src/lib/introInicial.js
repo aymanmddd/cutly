@@ -16,6 +16,8 @@ export const INTRO_SCRIPT = `
   var capa = document.getElementById("cutly-intro");
   var v = document.getElementById("cutly-intro-video");
   if (!capa || !v) return;
+  // La intro solo sale al entrar o refrescar en la portada.
+  if (location.pathname !== "/") return;
   var guardado = null;
   try { guardado = localStorage.getItem("cutly-tema"); } catch (e) {}
   var tema = raiz.getAttribute("data-theme");

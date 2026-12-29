@@ -103,13 +103,14 @@ function RootDocument({ children }) {
         {/* La intro tapa la web desde el primer fotograma: el logo primero, la web después. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "document.documentElement.classList.add('cutly-intro-on')",
+            __html:
+              "if(location.pathname==='/')document.documentElement.classList.add('cutly-intro-on')",
           }}
         />
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "html.cutly-intro-on #root,html.cutly-intro-on body > *:not(#cutly-intro):not(script){visibility:hidden}html.cutly-intro-on body{overflow:hidden}",
+              "html:not(.cutly-intro-on) #cutly-intro{display:none!important}html.cutly-intro-on #root,html.cutly-intro-on body > *:not(#cutly-intro):not(script){visibility:hidden}html.cutly-intro-on body{overflow:hidden}",
           }}
         />
         <HeadContent />

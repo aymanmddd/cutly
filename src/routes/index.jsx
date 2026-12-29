@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import Wordmark from "@/components/landing/Wordmark";
-import Benefits from "@/components/landing/Benefits";
+import Detalles from "@/components/landing/Detalles";
 import TrimPreview from "@/components/landing/TrimPreview";
 import SiteFooter from "@/components/SiteFooter";
 import { metaFor } from "@/lib/site";
@@ -59,18 +59,19 @@ function Landing() {
                 El primero no se paga y no hace falta tarjeta. Desde el móvil o el ordenador.
               </p>
               <p className="mt-2 text-[12.5px] font-bold leading-snug text-ink">
-                Hasta 10 minutos y 300 MB por vídeo: piezas cortas para shorts, reels y TikTok, o
+                Hasta 5 minutos y 300 MB por vídeo: piezas cortas para shorts, reels y TikTok, o
                 grabaciones largas sin recortar antes.
               </p>
             </div>
 
-            <Benefits className="mt-9 animate-rise" />
           </section>
 
           <div className="animate-rise" style={{ animationDelay: "300ms" }}>
             <TrimPreview />
           </div>
         </div>
+
+        <Detalles />
 
         <SiteFooter />
       </div>

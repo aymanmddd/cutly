@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { interpretarPrompt } from "@/lib/prompt";
+import { base44 } from "@/api/base44Client";
+import { colocarFotos } from "@/lib/server-fns";
+import { MAXIMO_TOTAL, duracionDeVideos } from "@/lib/extras";
+import CajaPrompt from "@/components/welcome/CajaPrompt";
 import { IDIOMAS, IDIOMA_POR_ID } from "@/lib/languages";
 import PreguntaGrupo from "@/components/welcome/PreguntaGrupo";
 import AclaracionPrompt from "@/components/welcome/AclaracionPrompt";
@@ -44,7 +48,12 @@ export default function StepStyle({
   marca,
   userId,
   onGuardarMarca,
+  adjuntos,
+  onAdjuntos,
+  duracionVideo,
 }) {
+  const [colocando, setColocando] = useState(false);
+  const [avisoFotos, setAvisoFotos] = useState("");
   const [estilo, setEstilo] = useState(inicial);
   const [revisando, setRevisando] = useState(false);
   const [marcaAbierta, setMarcaAbierta] = useState(false);
@@ -107,10 +116,74 @@ export default function StepStyle({
     if (puedeDoblar && estilo.subtitulos === "si") onSubtitulos(idiomaSubs);
   }, [estilo.subtitulos, idiomaSubs, puedeDoblar]);
 
+  // Antes de enseñar el plan, la IA coloca las fotos que no tienen segundo.
+  const revisar = async () => {
+    setAvisoFotos("");
+    if (duracionDeVideos(adjuntos) && duracionVideo + duracionDeVideos(adjuntos) > MAXIMO_TOTAL) {
+      setAvisoFotos("Tu vídeo más los añadidos pasa de 5 minutos. Quita alguno.");
+      return;
+    }
+    // Se vuelve a preguntar si cambia el texto; lo que el usuario toca a mano se respeta.
+    const sueltas = adjuntos.filter(
+      (x) =>
+        x.tipo === "foto" &&
+        (x.manual ? x.uso !== "marca" && x.segundo === "" : x.pedidoIA !== estilo.texto),
+    );
+    if (sueltas.length) {
+      setColocando(true);
+      try {
+        const fotos = await Promise.all(
+          sueltas.map(async (x) => {
+            const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: x.file });
+            return { id: x.id, nombre: x.nombre, fileUri: file_uri };
+          }),
+        );
+        const salida = await colocarFotos({
+          data: { pedido: estilo.texto.slice(0, 2000), duracion: duracionVideo, fotos },
+        });
+        if (!salida?.ok) throw new Error(salida?.error);
+        const segundos = new Map(salida.fotos.map((f) => [f.id, f]));
+        if (sueltas.some((x) => !segundos.has(x.id))) throw new Error();
+        onAdjuntos(
+          adjuntos.map((x) => {
+            const ia = segundos.get(x.id);
+            if (!ia) return x;
+            const segundo = String(Math.max(0, Math.round(ia.segundo)));
+            if (x.manual) return { ...x, segundo };
+            const { uso, posicion, tono } = ia;
+            return { ...x, segundo, uso, posicion, tono, pedidoIA: estilo.texto };
+          }),
+        );
+      } catch (error) {
+        setAvisoFotos(error?.message || "La IA no ha podido colocar las fotos. Escribe tú el segundo.");
+        return;
+      } finally {
+        setColocando(false);
+      }
+    }
+    setRevisando(true);
+  };
+
   if (revisando) {
     return (
       <ResumenMontaje
-        plan={plan}
+        plan={
+          adjuntos.length
+            ? {
+                ...plan,
+                resumen: [
+                  ...plan.resumen,
+                  ...adjuntos.map((x) =>
+                    x.tipo === "video"
+                      ? `${x.nombre}: unido al final`
+                      : x.uso === "marca"
+                        ? `${x.nombre}: marca de agua, ${x.posicion.replace("-", " ")}, ${x.tono.replace("-", " ")}`
+                        : `${x.nombre}: en el segundo ${x.segundo}`,
+                  ),
+                ],
+              }
+            : plan
+        }
         trabajando={trabajando}
         preparando={preparando}
         onMontar={() => onListo(estilo)}
@@ -411,13 +484,13 @@ export default function StepStyle({
           >
             Cuéntamelo con tus palabras
           </label>
-          <textarea
-            id="estilo-texto"
-            rows={3}
-            value={estilo.texto}
-            onChange={(event) => cambiar("texto")(event.target.value)}
-            placeholder="Ejemplo: vídeo de mi rutina en el gimnasio, subtítulos grandes en blanco y música con energía."
-            className="mt-2 w-full rounded-2xl border border-ink/15 bg-surface px-3.5 py-3 text-[13.5px] leading-snug text-ink placeholder:text-ink-soft/70 focus:border-flame focus:outline-none focus:ring-1 focus:ring-flame"
+          <CajaPrompt
+            valor={estilo.texto}
+            onCambiar={cambiar("texto")}
+            onEnviar={revisar}
+            puedeEnviar={!trabajando && !preparando && !colocando && !plan.aclaracion}
+            adjuntos={adjuntos}
+            onAdjuntos={onAdjuntos}
           />
         </div>
 
@@ -453,12 +526,13 @@ export default function StepStyle({
 
       <button
         type="button"
-        disabled={trabajando || Boolean(preparando) || Boolean(plan.aclaracion)}
-        onClick={() => setRevisando(true)}
+        disabled={trabajando || colocando || Boolean(preparando) || Boolean(plan.aclaracion)}
+        onClick={revisar}
         className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-flame text-[14px] font-extrabold tracking-tight text-paper transition hover:bg-[#c8431f] active:scale-[0.99] disabled:opacity-70"
       >
-        {preparando || (trabajando ? "Comprobando…" : "Ver lo que voy a hacer")}
+        {preparando || (colocando ? "La IA está mirando tus fotos…" : trabajando ? "Comprobando…" : "Ver lo que voy a hacer")}
       </button>
+      {avisoFotos && <p className="mt-2 text-center text-[12px] font-extrabold text-flame">{avisoFotos}</p>}
 
       {plan.aclaracion && (
         <p className="mt-2 text-center text-[11.5px] font-bold text-ink-soft">

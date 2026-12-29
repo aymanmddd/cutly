@@ -8,7 +8,7 @@ export default function Faq({ hours }) {
     },
     {
       q: "¿Cuánto puede durar mi vídeo?",
-      a: "Hasta 10 minutos y 300 MB. El montaje se hace en tu navegador y va a la velocidad del vídeo: uno de 10 minutos tarda unos 10 minutos y la pestaña tiene que estar abierta, aunque puedes retomarlo si la cierras. Para piezas más largas, recorta el tramo que quieras y lo montamos igual.",
+      a: "Hasta 5 minutos y 300 MB. El montaje se hace en tu navegador y va a la velocidad del vídeo: uno de 5 minutos tarda unos 5 minutos y la pestaña tiene que estar abierta, aunque puedes retomarlo si la cierras. Para piezas más largas, recorta el tramo que quieras y lo montamos igual.",
     },
     {
       q: "¿Cuánto tiempo me lleva?",

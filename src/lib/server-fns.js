@@ -1,3 +1,4 @@
+import { POSICIONES_MARCA, TONOS_MARCA } from "@/lib/extras";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
@@ -165,5 +166,53 @@ export const generarVoz = createServerFn({ method: "POST" })
       return { ok: true, url: voz.url };
     } catch {
       return { ok: false, error: "El doblaje ha fallado. Vuelve a intentarlo en un momento." };
+    }
+  });
+// La IA mira cada foto, reconoce qué es y decide en qué segundo va según lo que pidió el usuario.
+export const colocarFotos = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      pedido: z.string().max(2000),
+      duracion: z.number().positive().max(900),
+      fotos: z
+        .array(z.object({ id: z.string().max(60), nombre: z.string().max(80), fileUri: z.string().min(4).max(500) }))
+        .min(1)
+        .max(8),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    try {
+      const { Core } = context.getBase44().integrations;
+      const firmadas = await Promise.all(data.fotos.map((f) => Core.CreateFileSignedUrl({ file_uri: f.fileUri })));
+      const lista = data.fotos.map((f, i) => `Imagen ${i + 1}: id "${f.id}", nombre "${f.nombre}"`).join("\n");
+      const salida = await Core.InvokeLLM({
+        prompt: `Colocas fotos en un vídeo de ${Math.round(data.duracion)} segundos. Mira cada imagen para reconocer qué muestra (las imágenes van en el mismo orden que la lista). El usuario puede referirse a ellas por su nombre o describiéndolas. Para cada una decide: "uso" es "marca" solo si pide que sea marca de agua o logo fijo, y "momento" en otro caso; "segundo" es cuándo aparece (0 si es marca); "posicion" de la marca es "arriba-derecha" salvo que pida otro sitio; "tono" es "normal" salvo que la pida transparente, muy transparente o brillante. Si el pedido no dice nada de una foto, úsala en un momento donde quede bien.\n${lista}\nPedido del usuario: <<<${data.pedido}>>>`,
+        file_urls: firmadas.map((f) => f.signed_url),
+        response_json_schema: {
+          type: "object",
+          properties: {
+            fotos: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  segundo: { type: "number" },
+                  uso: { type: "string", enum: ["momento", "marca"] },
+                  posicion: { type: "string", enum: POSICIONES_MARCA.map((p) => p.id) },
+                  tono: { type: "string", enum: TONOS_MARCA.map((t) => t.id) },
+                },
+                required: ["id", "segundo", "uso", "posicion", "tono"],
+              },
+            },
+          },
+          required: ["fotos"],
+        },
+      });
+      return { ok: true, fotos: salida?.fotos || [] };
+    } catch (error) {
+      console.error("colocarFotos falló", error?.message);
+      return { ok: false, error: "La IA no ha podido colocar las fotos. Escribe tú el segundo." };
     }
   });

@@ -90,6 +90,7 @@ export const DURACION = [
   { id: "15", label: "Unos 15 s" },
   { id: "30", label: "Unos 30 s" },
   { id: "60", label: "Unos 60 s" },
+  { id: "300", label: "Hasta 5 min" },
   DECIDE,
 ];
 

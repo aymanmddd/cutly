@@ -68,7 +68,7 @@ export function filtrarSilencios(silences, minDuracion = MIN_POR_DEFECTO) {
 // El montaje se hace en el navegador y va en tiempo real, así que el techo real lo pone
 // la memoria (el audio se decodifica entero) y no la paciencia. Con estos topes un vídeo
 // largo se monta sin quedarse sin memoria en un ordenador normal.
-export const LIMITE_SEGUNDOS = 600;
+export const LIMITE_SEGUNDOS = 300;
 export const LIMITE_BYTES = 300 * 1024 * 1024;
 
 // Solo falla si el navegador no puede abrir el vídeo: sin audio se sigue adelante.

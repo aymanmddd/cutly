@@ -43,9 +43,9 @@ function Terminos() {
           que para montarlos.
         </p>
         <p>
-          Cada vídeo puede durar hasta 10 minutos y pesar hasta 300 MB. El montaje se hace dentro
-          de tu navegador y va a la velocidad del vídeo, así que una pieza de 10 minutos tarda unos
-          10 minutos en montarse y la pestaña tiene que estar abierta. Si tu vídeo dura más,
+          Cada vídeo puede durar hasta 5 minutos y pesar hasta 300 MB. El montaje se hace dentro
+          de tu navegador y va a la velocidad del vídeo, así que una pieza de 5 minutos tarda unos
+          5 minutos en montarse y la pestaña tiene que estar abierta. Si tu vídeo dura más,
           recorta la parte que quieras y vuelve a subirla.
         </p>
         <p>

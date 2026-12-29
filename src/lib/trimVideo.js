@@ -1,3 +1,4 @@
+import { MAXIMO_TOTAL, SEGUNDOS_FOTO, dibujarFotoMarca } from "@/lib/extras";
 import { crearPista } from "@/lib/musicBed";
 import { dibujarCue, dibujarLogo } from "@/lib/subtitles";
 import { brilloMedio, cargarMarcas, dibujarMarca } from "@/lib/marcaAgua";
@@ -125,7 +126,12 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
           throw new Error("No hemos podido leer la duración del vídeo");
         }
         const tramos = tramosUtiles(silences, duration);
-        const total = tramos.reduce((suma, tramo) => suma + (tramo.end - tramo.start), 0);
+        const principal = tramos.reduce((suma, tramo) => suma + (tramo.end - tramo.start), 0);
+        const videos = opciones.videos || [];
+        const total = principal + videos.reduce((suma, extra) => suma + extra.duracion, 0);
+        if (videos.length && total > MAXIMO_TOTAL + 1) {
+          throw new Error("El resultado pasa de 5 minutos. Quita algún vídeo añadido.");
+        }
 
         const anchoOriginal = video.videoWidth || 720;
         const altoOriginal = video.videoHeight || 1280;
@@ -174,6 +180,43 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
 
         const cues = opciones.subtitulos || [];
 
+        // Las fotos ocupan la pantalla unos segundos, en el segundo del resultado que se pidió.
+        const pintarFoto = (segundo) => {
+          const foto = (opciones.fotos || []).find((f) => {
+            if (f.uso === "marca" || f.segundo === "") return false;
+            const inicio = Math.max(0, Math.min(Number(f.segundo), total - SEGUNDOS_FOTO));
+            return segundo >= inicio && segundo < inicio + SEGUNDOS_FOTO;
+          });
+          if (!foto) return;
+          const { width, height } = foto.imagen;
+          const ajuste = Math.min(canvas.width / width, canvas.height / height);
+          pincel.fillStyle = "#000";
+          pincel.fillRect(0, 0, canvas.width, canvas.height);
+          pincel.drawImage(
+            foto.imagen,
+            (canvas.width - width * ajuste) / 2,
+            (canvas.height - height * ajuste) / 2,
+            width * ajuste,
+            height * ajuste,
+          );
+        };
+
+        // El logo del kit de marca y la marca de agua van encima de todo.
+        const pintarMarcas = () => {
+          (opciones.fotos || [])
+            .filter((f) => f.uso === "marca")
+            .forEach((f) => dibujarFotoMarca(pincel, f, canvas.width, canvas.height));
+          if (opciones.logo) {
+            dibujarLogo(pincel, opciones.logo, canvas.width, canvas.height, opciones.logoPosicion);
+          }
+          // La marca de agua solo entra en el vídeo gratis: con plan, el vídeo sale limpio.
+          if (opciones.marcaAgua) {
+            dibujarMarca(pincel, marcaAguaImagen, canvas.width, canvas.height);
+          }
+        };
+
+        let hecho = 0;
+
         const pintar = (tramo) => {
           if (video.readyState < 2) return;
           try {
@@ -202,19 +245,13 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
                 pincel.fillRect(0, 0, canvas.width, canvas.height);
               }
             }
+            pintarFoto(hecho + Math.max(0, video.currentTime - tramo.start));
             if (cues.length) {
               const ahora = video.currentTime;
               const cue = cues.find((linea) => ahora >= linea.start && ahora <= linea.end);
               if (cue) dibujarCue(pincel, cue, ahora, canvas.width, canvas.height, opciones.estiloSub);
             }
-            // El logo del kit de marca va encima de todo, en todos los fotogramas.
-            if (opciones.logo) {
-              dibujarLogo(pincel, opciones.logo, canvas.width, canvas.height, opciones.logoPosicion);
-            }
-            // La marca de agua solo entra en el vídeo gratis: con plan, el vídeo sale limpio.
-            if (opciones.marcaAgua) {
-              dibujarMarca(pincel, marcaAguaImagen, canvas.width, canvas.height);
-            }
+            pintarMarcas();
           } catch {
             // fotograma todavía no disponible: el siguiente lo pinta
           }
@@ -269,7 +306,6 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
           });
         }
         let indice = 0;
-        let hecho = 0;
 
         // El play de un tramo puede chocar con el seek o el pause anterior: eso llega como
         // AbortError y no es un bloqueo. Solo se avisa si de verdad no hay forma de arrancar.
@@ -327,17 +363,58 @@ export function montarVideo(file, silences, duracion, opciones = {}, onProgress 
           hecho += tramo.end - tramo.start;
           onProgress(Math.min(0.99, hecho / total));
           indice += 1;
-          if (indice < tramos.length) {
-            await montar();
-          } else {
-            onProgress(1);
-            window.setTimeout(() => {
-              if (recorder.state !== "inactive") recorder.stop();
-            }, 250);
+          if (indice < tramos.length) await montar();
+        };
+
+        // Un vídeo añadido entra entero, detrás del principal, con su propio sonido.
+        const unir = async (extra) => {
+          const origen = URL.createObjectURL(extra.file);
+          const clip = document.createElement("video");
+          clip.muted = true;
+          clip.playsInline = true;
+          clip.preload = "auto";
+          let fuente = null;
+          try {
+            await new Promise((listo, fallo) => {
+              clip.onloadeddata = listo;
+              clip.onerror = () => fallo(new Error(`No se puede abrir ${extra.nombre}`));
+              clip.src = origen;
+            });
+            await clip.play();
+            if (!sinVoz && entradaVoz && extra.audio) {
+              fuente = audioCtx.createBufferSource();
+              fuente.buffer = extra.audio;
+              fuente.connect(entradaVoz);
+              fuente.start();
+            }
+            const ajuste = Math.max(canvas.width / clip.videoWidth, canvas.height / clip.videoHeight);
+            const ancho = clip.videoWidth * ajuste;
+            const alto = clip.videoHeight * ajuste;
+            await new Promise((listo) => {
+              const fotograma = () => {
+                pincel.drawImage(clip, (canvas.width - ancho) / 2, (canvas.height - alto) / 2, ancho, alto);
+                pintarFoto(hecho + clip.currentTime);
+                pintarMarcas();
+                if (clip.ended || clip.currentTime >= extra.duracion - 0.02) return listo();
+                requestAnimationFrame(fotograma);
+              };
+              fotograma();
+            });
+          } finally {
+            clip.pause();
+            fuente?.stop();
+            URL.revokeObjectURL(origen);
           }
+          hecho += extra.duracion;
+          onProgress(Math.min(0.99, hecho / total));
         };
 
         await montar();
+        for (const extra of videos) await unir(extra);
+        onProgress(1);
+        window.setTimeout(() => {
+          if (recorder.state !== "inactive") recorder.stop();
+        }, 250);
       } catch (error) {
         if (recorder && recorder.state !== "inactive") recorder.stop();
         cerrar();
